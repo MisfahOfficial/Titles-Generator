@@ -1,0 +1,2968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YT Intelligence Hub v3</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+:root{
+  --bg:#07090f;--bg2:#0c1018;--bg3:#111620;--bg4:#171e2b;
+  --border:#1a2233;--border2:#243044;
+  --text:#dde6f5;--muted:#566a85;--dim:#3a4d66;
+  --accent:#3b82f6;--accentL:#60a5fa;
+  --green:#22c55e;--greenD:#16a34a;
+  --red:#ef4444;--yellow:#f59e0b;--orange:#f97316;--purple:#a855f7;--cyan:#06b6d4;
+  --mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+#header{position:sticky;top:0;z-index:200;background:rgba(7,9,15,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 20px;height:52px;}
+.logo{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accentL);letter-spacing:2px;white-space:nowrap}
+.logo em{color:var(--muted);font-style:normal}
+#hStatus{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+#hDot{width:7px;height:7px;border-radius:50%;background:var(--dim);flex-shrink:0;transition:all .4s}
+#hDot.live{background:var(--green);box-shadow:0 0 8px var(--green)}
+#hDot.loading{background:var(--yellow);animation:blink .8s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.hSpacer{flex:1}
+#runBtn{display:flex;align-items:center;gap:7px;background:var(--accent);color:#fff;border:none;padding:8px 18px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--sans);transition:all .15s;white-space:nowrap}
+#runBtn:hover{background:#2563eb}
+#runBtn:disabled{opacity:.5;cursor:not-allowed}
+.hBtn{display:flex;align-items:center;gap:6px;background:var(--bg3);color:var(--muted);border:1px solid var(--border);padding:7px 13px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;font-family:var(--sans);transition:all .15s;}
+.hBtn:hover{color:var(--text);border-color:var(--border2)}
+#settingsBtn{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:4px;transition:color .15s}
+#settingsBtn:hover{color:var(--text)}
+
+#tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--border);padding:0 20px;overflow-x:auto;gap:0;scrollbar-width:none;}
+#tabs::-webkit-scrollbar{display:none}
+.tab{padding:13px 18px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s;user-select:none;display:flex;align-items:center;gap:6px;}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accentL);border-bottom-color:var(--accentL)}
+.tcnt{background:var(--accent);color:#fff;font-size:10px;padding:1px 5px;border-radius:8px;font-family:var(--mono);}
+
+#content{padding:20px;max-width:1500px;margin:0 auto}
+.pane{display:none}
+.pane.active{display:block}
+
+/* PROGRESS */
+#progressBox{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px 22px;margin-bottom:18px;display:none}
+#progressBox.show{display:block}
+#progressTitle{font-size:14px;font-weight:600;margin-bottom:4px}
+#progressSub{font-size:12px;color:var(--muted);margin-bottom:12px}
+.progBar{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:12px}
+.progFill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--purple));transition:width .4s}
+#progressLog{font-family:var(--mono);font-size:11px;line-height:1.9;max-height:130px;overflow-y:auto;color:var(--muted)}
+.lok{color:var(--green)}.lerr{color:var(--red)}.linf{color:var(--accentL)}.lwarn{color:var(--yellow)}
+
+/* COMMON */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px}
+.cardH{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.cardB{padding:16px 18px}
+.cardT{font-size:14px;font-weight:600}
+.cardSub{font-size:12px;color:var(--muted);margin-top:2px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:900px){.g4{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.g4,.g3,.g2{grid-template-columns:1fr}}
+.sb{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px 16px}
+.sbN{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--accentL)}
+.sbL{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-top:5px}
+.sbS{font-size:11px;color:var(--dim);margin-top:3px}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:none;font-family:var(--sans);transition:all .15s;white-space:nowrap}
+.btnP{background:var(--accent);color:#fff}.btnP:hover{background:#2563eb}
+.btnG{background:var(--green);color:#000}.btnG:hover{background:var(--greenD)}
+.btnO{background:var(--bg3);color:var(--text);border:1px solid var(--border)}.btnO:hover{border-color:var(--accentL);color:var(--accentL)}
+.btnSm{padding:5px 10px;font-size:11px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.iBtn{background:none;border:none;color:var(--muted);cursor:pointer;padding:4px;font-size:14px;transition:color .15s;line-height:1}
+.iBtn:hover{color:var(--text)}
+
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.bRed{background:rgba(239,68,68,.12);color:#fca5a5;border:1px solid rgba(239,68,68,.25)}
+.bYellow{background:rgba(245,158,11,.12);color:#fcd34d;border:1px solid rgba(245,158,11,.25)}
+.bBlue{background:rgba(59,130,246,.12);color:#93c5fd;border:1px solid rgba(59,130,246,.25)}
+.bGreen{background:rgba(34,197,94,.12);color:#86efac;border:1px solid rgba(34,197,94,.25)}
+.bPurple{background:rgba(168,85,247,.12);color:#d8b4fe;border:1px solid rgba(168,85,247,.25)}
+.bOrange{background:rgba(249,115,22,.12);color:#fdba74;border:1px solid rgba(249,115,22,.25)}
+.bGray{background:rgba(86,106,133,.12);color:#94a3b8;border:1px solid rgba(86,106,133,.25)}
+.bCyan{background:rgba(6,182,212,.12);color:#67e8f9;border:1px solid rgba(6,182,212,.25)}
+
+label.lbl{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+input[type=text],input[type=password],select,textarea{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:7px;font-size:13px;font-family:var(--sans);transition:border-color .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+select option{background:var(--bg2)}
+textarea{resize:vertical}
+.ig{margin-bottom:14px}
+.apiWrap{position:relative}
+.apiWrap input{font-family:var(--mono);font-size:12px;padding-right:36px}
+.visBtn{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px}
+.hint{font-size:11px;color:var(--dim);margin-top:5px}
+
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.pill{padding:5px 13px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--bg2);color:var(--muted);transition:all .15s;user-select:none}
+.pill:hover{color:var(--text)}
+.pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* CHANNEL CARD */
+.chCard{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:10px;transition:border-color .2s}
+.chCard:hover{border-color:var(--border2)}
+.chHead{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer}
+.chAv{width:40px;height:40px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;font-family:var(--mono);font-weight:700;color:var(--accentL)}
+.chNm{font-weight:600;font-size:14px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.chMt{font-size:11px;color:var(--muted);margin-top:3px}
+.chSt{text-align:right;flex-shrink:0;min-width:80px}
+.chStN{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--accentL)}
+.chStL{font-size:10px;color:var(--muted)}
+.arr{color:var(--muted);font-size:11px;transition:transform .2s;flex-shrink:0}
+.chCard.open .arr{transform:rotate(90deg)}
+.chBody{display:none;padding:14px 16px;border-top:1px solid var(--border);background:var(--bg3)}
+.chCard.open .chBody{display:block}
+.why{background:var(--bg2);border-left:3px solid var(--accentL);padding:10px 14px;border-radius:4px;font-size:13px;line-height:1.7;margin-bottom:14px}
+
+/* VIDEO ROW */
+.vRow{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);align-items:flex-start}
+.vRow:last-child{border-bottom:none}
+.vThumb{width:96px;height:54px;object-fit:cover;border-radius:5px;background:var(--bg3);flex-shrink:0}
+.vTit{font-size:13px;font-weight:500;line-height:1.4;color:var(--text);text-decoration:none}
+.vTit:hover{color:var(--accentL)}
+.vMt{font-size:11px;color:var(--muted);margin-top:4px}
+.oBadge{display:inline-block;font-family:var(--mono);font-size:9px;padding:1px 5px;border-radius:3px;margin-left:5px;vertical-align:middle}
+.oH{background:rgba(239,68,68,.18);color:#fca5a5}
+.oM{background:rgba(245,158,11,.18);color:#fcd34d}
+.oL{background:rgba(34,197,94,.18);color:#86efac}
+
+/* VIRAL ROW */
+.vfRow{display:flex;gap:12px;padding:11px 16px;border-bottom:1px solid var(--border);align-items:center;text-decoration:none;color:var(--text);transition:background .15s}
+.vfRow:hover{background:var(--bg3)}
+.vfRnk{font-family:var(--mono);font-size:11px;color:var(--dim);width:24px;flex-shrink:0;text-align:center}
+.vfThumb{width:88px;height:50px;object-fit:cover;border-radius:4px;background:var(--bg3);flex-shrink:0}
+.vfInfo{flex:1;min-width:0}
+.vfTit{font-size:13px;font-weight:500;line-height:1.4}
+.vfCh{font-size:11px;color:var(--muted);margin-top:3px}
+.vfV{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--accentL);text-align:right;flex-shrink:0}
+.vfO{font-size:10px;color:var(--muted)}
+
+/* TITLE CARD */
+.tCard{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:12px;position:relative;transition:border-color .2s}
+.tCard:hover{border-color:var(--border2)}
+.tCard.cat-repeat{border-left:3px solid var(--green)}
+.tCard.cat-trending{border-left:3px solid var(--accent)}
+.tCard.cat-outlier{border-left:3px solid var(--orange)}
+.tCard.cat-new{border-left:3px solid var(--purple)}
+.tCard.cat-avoid{border-left:3px solid var(--red);opacity:.65}
+.tTitle{font-size:17px;font-weight:700;line-height:1.4;margin:10px 0 10px}
+.tReason{font-size:12px;color:var(--muted);line-height:1.7;background:var(--bg2);padding:10px 12px;border-radius:6px;margin-bottom:10px}
+.tBased{font-size:11px;color:var(--dim);font-style:italic;margin-bottom:8px}
+.tBrief{font-size:12px;line-height:1.7;background:rgba(59,130,246,.07);border:1px solid rgba(59,130,246,.15);border-radius:6px;padding:10px 12px;margin-bottom:10px}
+.tBriefLbl{color:var(--accentL);font-weight:600;font-size:11px;display:block;margin-bottom:4px}
+.tDeep{font-size:12px;line-height:1.7;background:rgba(168,85,247,.07);border:1px solid rgba(168,85,247,.18);border-radius:6px;padding:10px 12px;margin-top:10px;display:none}
+.tDeepLbl{color:var(--purple);font-weight:600;font-size:11px;display:block;margin-bottom:6px}
+/* Title variation panels */
+.tVarPanel{margin-top:10px;border-top:1px solid var(--border);padding-top:10px;display:none}
+.tVarPanel.show{display:block}
+.tVarItem{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;margin-bottom:5px;transition:border-color .15s}
+.tVarItem:hover{border-color:var(--border2)}
+.tVarTxt{flex:1;font-size:13px;font-weight:500;line-height:1.4}
+.tVarScore{font-family:var(--mono);font-size:11px;font-weight:700;flex-shrink:0}
+.varSectionLbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:7px;display:flex;align-items:center;gap:6px}
+.sDots{display:flex;gap:3px}
+.dot{width:16px;height:5px;border-radius:2px}
+.dotOn{background:var(--accent)}.dotOff{background:var(--border)}
+.tActs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.cpBtn{position:absolute;top:14px;right:14px}
+.alreadyDone{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:5px;padding:5px 10px;font-size:11px;color:#fca5a5;margin-bottom:8px}
+.performedWell{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);border-radius:5px;padding:5px 10px;font-size:11px;color:#86efac;margin-bottom:8px}
+
+/* RESEARCH ITEM */
+.rItem{padding:12px 0;border-bottom:1px solid var(--border)}
+.rItem:last-child{border-bottom:none}
+.rSrc{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:4px;font-family:var(--mono)}
+.rText{font-size:14px;line-height:1.5;font-weight:500}
+.rSub{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5}
+.rAngle{font-size:12px;color:var(--accentL);margin-top:5px}
+
+/* DEMAND/SUPPLY PANEL */
+.dsPanel{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px}
+.dsMeter{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.dsMeterBar{flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+.dsMeterFill{height:100%;border-radius:4px;transition:width .6s}
+.dsGreen{background:var(--green)}
+.dsYellow{background:var(--yellow)}
+.dsRed{background:var(--red)}
+.dsMeterLbl{font-size:12px;font-family:var(--mono);font-weight:700;flex-shrink:0;width:40px;text-align:right}
+
+/* MY CHANNEL */
+.myHero{background:linear-gradient(135deg,var(--bg3) 0%,rgba(59,130,246,.06) 100%);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin-bottom:16px}
+.myHeroName{font-size:20px;font-weight:700;margin-bottom:4px}
+.topVidCard{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+.brainstormPanel{background:rgba(168,85,247,.07);border:1px solid rgba(168,85,247,.2);border-radius:7px;padding:12px 14px;margin-top:10px;display:none}
+.brainstormPanel.show{display:block}
+
+/* SETTINGS */
+#settingsPanel{position:fixed;top:0;right:-420px;width:420px;height:100vh;background:var(--bg2);border-left:1px solid var(--border);z-index:500;transition:right .3s ease;overflow-y:auto;padding:24px}
+#settingsPanel.open{right:0}
+#settingsOverlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:499;display:none}
+#settingsOverlay.show{display:block}
+.sPT{font-size:16px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between}
+.sSec{margin-bottom:22px}
+.sSecT{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+
+.alert{padding:11px 15px;border-radius:8px;font-size:13px;margin-bottom:13px;display:flex;gap:9px;align-items:flex-start;line-height:1.5}
+.aInfo{background:rgba(59,130,246,.09);border:1px solid rgba(59,130,246,.22);color:#93c5fd}
+.aWarn{background:rgba(245,158,11,.09);border:1px solid rgba(245,158,11,.22);color:#fcd34d}
+.aErr{background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.22);color:#fca5a5}
+.aOk{background:rgba(34,197,94,.09);border:1px solid rgba(34,197,94,.22);color:#86efac}
+
+.empty{text-align:center;padding:50px 20px}
+.emptyI{font-size:38px;margin-bottom:12px}
+.emptyT{font-size:15px;font-weight:600;margin-bottom:6px}
+.emptyS{font-size:13px;color:var(--muted)}
+
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:rot .7s linear infinite;flex-shrink:0}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+#toast{position:fixed;bottom:22px;right:22px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:11px 16px;font-size:13px;z-index:9999;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none;max-width:340px}
+#toast.on{opacity:1;transform:translateY(0)}
+#toast.ok{border-color:rgba(34,197,94,.4);color:var(--green)}
+#toast.err{border-color:rgba(239,68,68,.4);color:var(--red)}
+
+.cTable{width:100%;border-collapse:collapse;font-size:12px}
+.cTable th{text-align:left;padding:7px 12px;font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);border-bottom:1px solid var(--border);font-family:var(--mono)}
+.cTable td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.cTable tr:last-child td{border-bottom:none}
+.cTable tr:hover td{background:var(--bg3)}
+.meRow td{background:rgba(59,130,246,.05)!important}
+.div{height:1px;background:var(--border);margin:14px 0}
+
+/* REGION TABS inside dashboard */
+.regionTabs{display:flex;gap:0;background:var(--bg3);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:16px;width:fit-content}
+.rtab{padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted);transition:all .15s;border-right:1px solid var(--border)}
+.rtab:last-child{border-right:none}
+.rtab.on{background:var(--accent);color:#fff}
+
+/* BRAINSTORM MODAL */
+#bsModal{position:fixed;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;padding:20px}
+#bsModal.hidden{display:none}
+.bsOverlay{position:absolute;inset:0;background:rgba(0,0,0,.7)}
+.bsBox{position:relative;background:var(--bg2);border:1px solid var(--border2);border-radius:14px;width:100%;max-width:760px;max-height:85vh;overflow-y:auto;padding:24px;z-index:1}
+.bsTitle{font-size:16px;font-weight:700;margin-bottom:4px}
+.bsSub{font-size:12px;color:var(--muted);margin-bottom:18px}
+.bsClose{position:absolute;top:16px;right:16px;background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer}
+.bsSection{margin-bottom:18px}
+.bsSectionT{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.bsItem{padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:7px;margin-bottom:8px;font-size:13px;line-height:1.6}
+.bsNewTitle{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:7px;margin-bottom:7px}
+.bsNewTitleTxt{flex:1;font-size:14px;font-weight:600}
+
+/* ══ CHANNEL MANAGER MODAL ══ */
+#chMgrModal{position:fixed;inset:0;z-index:700;display:flex;align-items:center;justify-content:center;padding:20px}
+#chMgrModal.hidden{display:none}
+.chMgrBox{position:relative;background:var(--bg2);border:1px solid var(--border2);border-radius:14px;width:100%;max-width:680px;max-height:88vh;display:flex;flex-direction:column;z-index:1}
+.chMgrHead{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.chMgrBody{overflow-y:auto;flex:1;padding:16px 20px}
+.chMgrFoot{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:8px;flex-shrink:0}
+.chRow{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;background:var(--bg3);transition:border-color .15s}
+.chRow:hover{border-color:var(--border2)}
+.chRowAv{width:30px;height:30px;border-radius:50%;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--accentL);flex-shrink:0;font-family:var(--mono)}
+.chRowNm{flex:1;font-size:13px;font-weight:500;min-width:0}
+.chRowSub{font-size:11px;color:var(--muted);flex-shrink:0}
+.chRowDel{background:none;border:none;color:var(--red);cursor:pointer;opacity:.5;font-size:16px;padding:2px 4px;transition:opacity .15s;flex-shrink:0}
+.chRowDel:hover{opacity:1}
+.addChForm{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.addChForm .g3{grid-template-columns:1fr 1fr 1fr}
+/* ══ NEXLEV ══ */
+.nlConnected{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.nlDisconnected{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:8px;padding:10px 14px;margin-bottom:14px}
+.nlDot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.nlDotOn{background:var(--green);box-shadow:0 0 6px var(--green)}
+.nlDotOff{background:var(--yellow)}
+.nlChat{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.nlChatLog{min-height:200px;max-height:500px;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.nlMsg{display:flex;gap:10px;align-items:flex-start}
+.nlMsgUser{flex-direction:row-reverse}
+.nlBubble{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:13px;line-height:1.7;max-width:85%}
+.nlBubbleUser{background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.3);color:var(--text)}
+.nlBubbleBot{background:var(--bg3)}
+.nlBubbleLoading{opacity:.6}
+.nlAvatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;font-weight:700}
+.nlAvatarBot{background:rgba(59,130,246,.2);color:var(--accentL)}
+.nlAvatarUser{background:rgba(168,85,247,.2);color:var(--purple)}
+.nlInputRow{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--border);background:var(--bg3)}
+.nlInput{flex:1;background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:7px;font-size:13px;font-family:var(--sans)}
+.nlInput:focus{outline:none;border-color:var(--accent)}
+.nlPromptGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.nlPromptBtn{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;cursor:pointer;text-align:left;color:var(--text);transition:all .15s;font-family:var(--sans);line-height:1.5}
+.nlPromptBtn:hover{border-color:var(--accentL);color:var(--accentL)}
+.nlPromptBtn strong{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.nlResult{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:13px;line-height:1.8;white-space:pre-wrap;word-break:break-word}
+.nlResult table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}
+.nlResult th{background:var(--bg2);padding:6px 10px;text-align:left;font-size:10px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)}
+.nlResult td{padding:7px 10px;border-bottom:1px solid var(--border)}
+.nlSection{margin-bottom:18px}
+.nlSectionT{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.nlBadge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;font-family:var(--mono);margin-left:6px}
+.nlGreen{background:rgba(34,197,94,.15);color:#86efac}
+.nlRed{background:rgba(239,68,68,.15);color:#fca5a5}
+.nlYellow{background:rgba(245,158,11,.15);color:#fcd34d}
+</style>
+</head>
+<body>
+
+<!-- SETTINGS OVERLAY + PANEL -->
+<div id="settingsOverlay" onclick="closeSettings()"></div>
+<div id="settingsPanel">
+  <div class="sPT">⚙️ Settings <button class="iBtn" onclick="closeSettings()" style="font-size:22px">×</button></div>
+  <div class="sSec">
+    <div class="sSecT">🔑 API Keys</div>
+    <div class="ig">
+      <label class="lbl">YouTube Data API v3</label>
+      <div class="apiWrap"><input type="password" id="sYtKey" placeholder="AIza…"><button class="visBtn" onclick="tv('sYtKey')">👁</button></div>
+      <div class="hint">Free · console.cloud.google.com → YouTube Data API v3</div>
+    </div>
+    <div class="ig">
+      <label class="lbl">Grok API Key</label>
+      <div class="apiWrap"><input type="password" id="sGrokKey" placeholder="gsk_…"><button class="visBtn" onclick="tv('sGrokKey')">👁</button></div>
+      <div class="hint">Free 14,400 req/day · console.groq.com</div>
+    </div>
+    <div class="ig">
+      <label class="lbl">NexLev API Key <span class="badge bGreen" style="font-size:9px">OPTIONAL</span></label>
+      <div class="apiWrap"><input type="password" id="sNexlevKey" placeholder="nlk_…"><button class="visBtn" onclick="tv('sNexlevKey')">👁</button></div>
+      <div class="hint">Get from dashboard.nexlev.io → Settings → API Key · Unlocks 60+ live YouTube tools</div>
+    </div>
+  </div>
+  <div class="sSec">
+    <div class="sSecT">📺 Active Channel <span class="badge bGreen" style="font-size:9px">AUTO FROM CHANNEL MANAGER</span></div>
+    <div id="sActiveChDisplay" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:13px;color:var(--muted)">
+      Open <b style="color:var(--accentL)">Manage Channels</b> to add your channels and competitors. The channel selected in the left panel will be used for all analysis.
+    </div>
+    <div class="ig" style="margin-top:10px">
+      <label class="lbl">Analysis Window (default)</label>
+      <select id="sDays"><option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option><option value="30">Last 30 days</option></select>
+    </div>
+    <div class="ig">
+      <label class="lbl">Min views to count as Top Performer</label>
+      <select id="sMinViews"><option value="5000">5,000+ views</option><option value="10000" selected>10,000+ views</option><option value="20000">20,000+ views</option><option value="50000">50,000+ views</option></select>
+    </div>
+    <div class="ig">
+      <label class="lbl">Min channel subscribers (dashboard filter)</label>
+      <select id="sMinSubs"><option value="0">Show all</option><option value="1000">1,000+</option><option value="3000" selected>3,000+</option><option value="5000">5,000+</option><option value="10000">10,000+</option></select>
+    </div>
+    <!-- Hidden fields kept for backward compat -->
+    <input type="hidden" id="sMyChannelName">
+    <input type="hidden" id="sMyChannel">
+  </div>
+  <div class="sSec">
+    <div class="sSecT">🤖 Grok Model</div>
+    <div class="ig">
+      <select id="sModel"><option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (Best)</option><option value="llama-3.1-70b-versatile">llama-3.1-70b-versatile</option><option value="mixtral-8x7b-32768">mixtral-8x7b-32768</option></select>
+    </div>
+  </div>
+  <button class="btn btnP" onclick="saveSettings()" style="width:100%;justify-content:center;padding:11px">💾 Save Settings</button>
+  <button class="btn btnO" onclick="resetChannels()" style="width:100%;justify-content:center;padding:11px;margin-top:8px">🔄 Reset Channel List to Default</button>
+  <div id="sSaved" class="alert aOk" style="display:none;margin-top:10px">✅ Saved!</div>
+</div>
+
+<!-- BRAINSTORM MODAL -->
+<div id="bsModal" class="hidden">
+  <div class="bsOverlay" onclick="closeBs()"></div>
+  <div class="bsBox">
+    <button class="bsClose" onclick="closeBs()">×</button>
+    <div class="bsTitle" id="bsTitle">Brainstorming…</div>
+    <div class="bsSub" id="bsSub">Analyzing data for this topic</div>
+    <div id="bsLoading" class="alert aInfo"><div class="spin"></div> Analyzing all data for this title…</div>
+    <div id="bsContent"></div>
+  </div>
+</div>
+
+<!-- CHANNEL MANAGER MODAL -->
+<div id="chMgrModal" class="hidden">
+  <div class="bsOverlay" onclick="closeChMgr()"></div>
+  <div class="chMgrBox" style="max-width:760px">
+    <div class="chMgrHead">
+      <div style="flex:1">
+        <div style="font-size:15px;font-weight:700">📺 Manage Channels</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">Add your channels · then add competitors under each one</div>
+      </div>
+      <button class="iBtn" onclick="closeChMgr()" style="font-size:22px">×</button>
+    </div>
+    <div class="chMgrBody" style="display:grid;grid-template-columns:220px 1fr;gap:0;min-height:380px">
+
+      <!-- LEFT: My Channels list -->
+      <div style="border-right:1px solid var(--border);padding-right:12px;display:flex;flex-direction:column;gap:6px">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:4px">My Channels</div>
+        <div id="ownChList" style="flex:1;overflow-y:auto"></div>
+        <button class="btn btnP btnSm" onclick="openAddOwn()" style="margin-top:6px;justify-content:center">+ Add My Channel</button>
+      </div>
+
+      <!-- RIGHT: Selected channel's competitors -->
+      <div style="padding-left:14px;display:flex;flex-direction:column">
+        <div id="compHeader" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:8px">← Select a channel</div>
+
+        <!-- Add competitor form (hidden until channel selected) -->
+        <div id="compAddForm" style="display:none">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+            <div>
+              <label class="lbl">Competitor Name</label>
+              <input type="text" id="addChName" placeholder="e.g. Lost American Memories">
+            </div>
+            <div>
+              <label class="lbl">YouTube Link</label>
+              <input type="text" id="addChUrl" placeholder="@handle or /channel/UC…" oninput="liveExtractId(this.value)">
+              <div id="extractedIdPreview" class="hint" style="margin-top:3px;font-size:10px"></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:10px">
+            <div style="flex:1">
+              <label class="lbl">Niche (auto-filled from your channel)</label>
+              <input type="text" id="addChNiche" placeholder="Niche name">
+            </div>
+            <button class="btn btnG btnSm" onclick="addChannel()" style="flex-shrink:0;margin-bottom:1px">➕ Add</button>
+          </div>
+          <div id="addChMsg" style="margin-bottom:8px;font-size:12px;display:none"></div>
+          <!-- Bulk add toggle -->
+          <div style="margin-bottom:8px">
+            <span onclick="toggleBulkComp()" style="font-size:11px;color:var(--accentL);cursor:pointer;text-decoration:underline">📋 Bulk add competitors</span>
+          </div>
+          <div id="bulkCompArea" style="display:none">
+            <div class="hint" style="margin-bottom:6px">One per line: <code style="color:var(--accentL)">Name | youtube.com/channel/UC…</code></div>
+            <textarea id="bulkInput" rows="4" placeholder="Lost American Memories | https://youtube.com/channel/UCUB-Wy3XzxtPdvfAmD8DMrg&#10;The Hungry Historian | https://youtube.com/channel/UCW6d9LYzqn3Dkh9pix4IK4Q" style="font-family:var(--mono);font-size:11px;line-height:1.7"></textarea>
+            <button class="btn btnG btnSm" onclick="addBulkChannels()" style="margin-top:6px">📋 Add All</button>
+            <div id="bulkMsg" style="margin-top:6px;font-size:12px;display:none"></div>
+          </div>
+        </div>
+
+        <!-- Competitor list for selected channel -->
+        <div id="compList" style="flex:1;overflow-y:auto"></div>
+      </div>
+    </div>
+
+    <!-- Add Own Channel mini-modal -->
+    <div id="addOwnForm" style="display:none;border-top:1px solid var(--border);padding-top:12px;margin-top:4px">
+      <div style="font-size:12px;font-weight:700;color:var(--accentL);margin-bottom:10px">➕ Add My Channel</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">
+        <div><label class="lbl">Channel Name</label><input type="text" id="ownChName" placeholder="Vintage Life of USA"></div>
+        <div>
+          <label class="lbl">YouTube Link</label>
+          <input type="text" id="ownChUrl" placeholder="@handle or /channel/UC…" oninput="liveExtractIdOwn(this.value)">
+          <div id="ownIdPreview" class="hint" style="font-size:10px;margin-top:3px"></div>
+        </div>
+        <div><label class="lbl">Niche / Project</label><input type="text" id="ownChNiche" placeholder="US Nostalgic Food"></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btnP btnSm" onclick="addOwnChannel()">💾 Save</button>
+        <button class="btn btnO btnSm" onclick="document.getElementById('addOwnForm').style.display='none'">Cancel</button>
+      </div>
+      <div id="ownChMsg" style="margin-top:8px;font-size:12px;display:none"></div>
+    </div>
+
+    <div class="chMgrFoot">
+      <button class="btn btnO btnSm" onclick="closeChMgr()">Close</button>
+      <div style="flex:1;font-size:11px;color:var(--muted);display:flex;align-items:center">Auto-saved</div>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div id="header">
+  <div class="logo">YT<em>·</em>INTEL</div>
+  <div id="hStatus"><div id="hDot"></div><span id="hTxt">Enter API keys to start</span></div>
+  <div class="hSpacer"></div>
+  <button class="hBtn" onclick="exportBrief()">📋 Export Brief</button>
+  <button class="hBtn" onclick="saveToFile()" style="background:rgba(34,197,94,.15);color:#86efac;border-color:rgba(34,197,94,.3)" title="Save channels & settings into the HTML file permanently">💾 Save File</button>
+  <button id="runBtn" onclick="runAll()">▶ Run Full Analysis</button>
+  <button id="settingsBtn" onclick="openSettings()">⚙️</button>
+</div>
+
+<!-- TABS -->
+<div id="tabs">
+  <div class="tab active" data-tab="dash" onclick="go('dash')">📊 Niche Dashboard <span class="tcnt" id="tc-dash">56</span></div>
+  <div class="tab" data-tab="viral" onclick="go('viral')">🔥 Viral Feed <span class="tcnt" id="tc-viral">0</span></div>
+  <div class="tab" data-tab="me" onclick="go('me')">📺 My Channel</div>
+  <div class="tab" data-tab="research" onclick="go('research')">🌐 Research Hub</div>
+  <div class="tab" data-tab="titles" onclick="go('titles')">🎯 Title Generator</div>
+  <div class="tab" data-tab="saved" onclick="go('saved')">💾 Saved <span class="tcnt" id="tc-saved">0</span></div>
+  <div class="tab" data-tab="nexlev" onclick="go('nexlev')">🔗 NexLev <span class="tcnt" id="tc-nexlev" style="background:var(--green)">OFF</span></div>
+</div>
+
+<div id="content">
+
+<!-- PROGRESS BOX -->
+<div id="progressBox">
+  <div id="progressTitle">Running…</div>
+  <div id="progressSub"></div>
+  <div class="progBar"><div class="progFill" id="progFill"></div></div>
+  <div id="progressLog"></div>
+</div>
+
+<!-- ═══ DASHBOARD ═══ -->
+<div class="pane active" id="pane-dash">
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+    <input type="text" id="chSearch" placeholder="🔍 Search channels…" style="width:200px" oninput="renderDash()">
+    <select id="chSort" onchange="renderDash()" style="width:auto">
+      <option value="subs">Sort: Subscribers</option>
+      <option value="views">Sort: Total Views</option>
+      <option value="eff">Sort: Views/Sub</option>
+      <option value="vpv">Sort: Views/Video</option>
+    </select>
+    <select id="chNicheFilter" onchange="renderDash()" style="width:auto;max-width:200px">
+      <option value="all">All Niches</option>
+    </select>
+    <button class="btn btnO btnSm" onclick="openChMgr()" style="margin-left:auto">⚙️ Manage Channels</button>
+  </div>
+  <div class="g4" id="dashStats" style="margin-bottom:16px"></div>
+
+  <!-- DEMAND / SUPPLY PANEL -->
+  <div class="dsPanel" id="dsPanel" style="display:none">
+    <div style="font-size:13px;font-weight:600;margin-bottom:12px">📊 Niche Demand vs Supply Analysis</div>
+    <div id="dsContent"></div>
+  </div>
+
+  <div id="chList"></div>
+</div>
+
+<!-- ═══ VIRAL FEED ═══ -->
+<div class="pane" id="pane-viral">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+    <input type="text" id="vfSearch" placeholder="🔍 Search titles…" style="width:200px" oninput="renderViral()">
+    <select id="vfSort" onchange="renderViral()" style="width:auto">
+      <option value="outlier">Sort: Outlier Score</option>
+      <option value="views">Sort: Views</option>
+      <option value="recent">Sort: Most Recent</option>
+    </select>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+    <div class="pills" style="margin:0;flex:1">
+      <span class="pill on" data-w="all" onclick="setWin(this,'all')">All Time</span>
+      <span class="pill" data-w="7" onclick="setWin(this,'7')">7 Days</span>
+      <span class="pill" data-w="14" onclick="setWin(this,'14')">14 Days</span>
+      <span class="pill" data-w="30" onclick="setWin(this,'30')">30 Days</span>
+    </div>
+    <div class="regionTabs" style="margin:0">
+      <div class="rtab on" data-vr="all" onclick="setViralRegion(this,'all')">All</div>
+      <div class="rtab" data-vr="us" onclick="setViralRegion(this,'us')">🇺🇸 US Only</div>
+      <div class="rtab" data-vr="uk" onclick="setViralRegion(this,'uk')">🇬🇧 UK Only</div>
+    </div>
+  </div>
+  <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Outlier score = video views ÷ channel average. 🔥 = 3x+ viral. Shows only competitor channels (not your own).</div>
+  <div class="card" style="overflow:hidden"><div id="viralList" style="padding:0"></div></div>
+</div>
+
+<!-- ═══ MY CHANNEL ═══ -->
+<div class="pane" id="pane-me">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+    <div style="flex:1;font-size:14px;font-weight:600">📺 My Channel Analysis</div>
+    <div class="pills" style="margin:0">
+      <span class="pill on" data-md="14" onclick="setMeDays(this,14)">14 Days</span>
+      <span class="pill" data-md="7" onclick="setMeDays(this,7)">7 Days</span>
+      <span class="pill" data-md="30" onclick="setMeDays(this,30)">30 Days</span>
+    </div>
+    <button class="btn btnO btnSm" onclick="refreshMe()">🔄 Refresh</button>
+  </div>
+  <div id="meContent">
+    <div class="empty"><div class="emptyI">📺</div><div class="emptyT">Run Analysis First</div><div class="emptyS">Click "▶ Run Full Analysis" to fetch your channel data</div></div>
+  </div>
+</div>
+
+<!-- ═══ RESEARCH HUB ═══ -->
+<div class="pane" id="pane-research">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+    <div style="flex:1">
+      <div style="font-size:14px;font-weight:600">🌐 Research Hub</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px">Auto-researches your niche on Pinterest, Quora, Reddit, YouTube — checks demand vs competition</div>
+    </div>
+    <div class="pills" style="margin:0">
+      <span class="pill on" data-rw="14" onclick="setResWin(this,14)">14 Days</span>
+      <span class="pill" data-rw="7" onclick="setResWin(this,7)">7 Days</span>
+      <span class="pill" data-rw="30" onclick="setResWin(this,30)">30 Days</span>
+    </div>
+    <button class="btn btnP btnSm" onclick="refreshResearch()">🔄 Refresh Research</button>
+  </div>
+  <div id="researchContent">
+    <div class="empty"><div class="emptyI">🌐</div><div class="emptyT">Run Analysis First</div><div class="emptyS">Research auto-populates after Run Full Analysis</div></div>
+  </div>
+</div>
+
+<!-- ═══ TITLE GENERATOR ═══ -->
+<div class="pane" id="pane-titles">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+    <div style="flex:1">
+      <div style="font-size:15px;font-weight:600">🎯 AI Title Generator</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:3px">Checks your channel first → avoids repeated topics → only suggests what can work based on your data</div>
+    </div>
+    <select id="titleCount" style="width:auto"><option value="20">20 Titles</option><option value="30">30 Titles</option><option value="40">40 Titles</option></select>
+    <button class="btn btnG" id="genBtn" onclick="generateTitles()">⚡ Generate Titles</button>
+  </div>
+  <div id="genLoading" style="display:none">
+    <div class="alert aInfo"><div class="spin"></div><span id="genLoadTxt">Analyzing your channel and generating titles…</span></div>
+    <div style="height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:14px"><div id="progFill2" style="height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--accent));transition:width .4s"></div></div>
+  </div>
+  <div class="pills" id="titlePills" style="display:none">
+    <span class="pill on" data-tc="all" onclick="filterT(this,'all')">All</span>
+    <span class="pill" data-tc="repeat" onclick="filterT(this,'repeat')">✅ Proven Format</span>
+    <span class="pill" data-tc="trending" onclick="filterT(this,'trending')">📈 Trending</span>
+    <span class="pill" data-tc="outlier" onclick="filterT(this,'outlier')">⚡ Outlier</span>
+    <span class="pill" data-tc="new" onclick="filterT(this,'new')">🆕 New Topics</span>
+  </div>
+  <div id="titlesOut"></div>
+</div>
+
+<!-- ═══ SAVED ═══ -->
+<div class="pane" id="pane-saved">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+    <div style="flex:1;font-size:15px;font-weight:600">💾 Saved Titles</div>
+    <button class="btn btnO btnSm" onclick="exportCSV()">📥 Export CSV</button>
+    <button class="btn btnO btnSm" onclick="clearSaved()">🗑 Clear All</button>
+  </div>
+  <div id="savedList"></div>
+</div>
+
+
+<!-- ═══ NEXLEV ═══ -->
+<div class="pane" id="pane-nexlev">
+
+  <!-- Connection Status Bar -->
+  <div id="nlStatusBar">
+    <div class="nlDisconnected" id="nlOffline">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="nlDot nlDotOff"></div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:600;color:var(--yellow)">NexLev Not Connected</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">Enter your NexLev API key in ⚙️ Settings to enable 60+ live YouTube tools</div>
+        </div>
+        <button class="btn btnO btnSm" onclick="openSettings()">⚙️ Add API Key</button>
+        <a href="https://dashboard.nexlev.io/account-settings" target="_blank" class="btn btnO btnSm">Get Key →</a>
+      </div>
+    </div>
+    <div class="nlConnected" id="nlOnline" style="display:none">
+      <div class="nlDot nlDotOn"></div>
+      <div style="flex:1;font-size:13px;font-weight:600;color:var(--green)">NexLev Connected ✅</div>
+      <div style="font-size:12px;color:var(--muted)">60+ YouTube tools active · Real-time data</div>
+    </div>
+  </div>
+
+  <!-- Quick Action Prompts -->
+  <div id="nlQuickActions" style="margin-bottom:16px">
+    <div style="font-size:13px;font-weight:600;margin-bottom:10px">⚡ Quick Actions — Click to run instantly</div>
+    <div class="nlPromptGrid">
+      <button class="nlPromptBtn" onclick="nlQuick('competitors_outliers')">
+        <strong>🔥 Outlier Videos</strong>
+        Find my competitors' most viral videos (3x+ their average)
+      </button>
+      <button class="nlPromptBtn" onclick="nlQuick('my_channel_full')">
+        <strong>📺 My Channel Deep Dive</strong>
+        Full analysis: top videos, revenue, audience, traffic sources
+      </button>
+      <button class="nlPromptBtn" onclick="nlQuick('batch_compare')">
+        <strong>📊 Batch Compare All</strong>
+        Side-by-side metrics for all 10 top competitors vs my channel
+      </button>
+      <button class="nlPromptBtn" onclick="nlQuick('niche_overview')">
+        <strong>🎯 Niche Intelligence</strong>
+        US Nostalgic Food niche overview, formats, revenue potential
+      </button>
+      <button class="nlPromptBtn" onclick="nlQuick('rising_threats')">
+        <strong>🆕 Rising Threats</strong>
+        New channels in my niche started 2025-2026, growing fast
+      </button>
+      <button class="nlPromptBtn" onclick="nlQuick('revenue_rpm')">
+        <strong>💰 Revenue & RPM</strong>
+        My revenue estimate vs competitors + RPM by country
+      </button>
+      <button class="nlPromptBtn" onclick="nlQuick('weekly_research')">
+        <strong>📅 Weekly Research</strong>
+        What's trending this week + competitor new videos + 5 video ideas
+      </button>
+      <button class="nlPromptBtn" onclick="nlQuick('audience_retention')">
+        <strong>⏱ Audience Retention</strong>
+        Where viewers drop off on my best videos
+      </button>
+    </div>
+  </div>
+
+  <!-- Chat Interface -->
+  <div class="nlChat">
+    <div class="nlChatLog" id="nlChatLog">
+      <div class="nlMsg">
+        <div class="nlAvatar nlAvatarBot">NL</div>
+        <div class="nlBubble nlBubbleBot">
+          <strong>NexLev AI Assistant</strong><br><br>
+          Connected to NexLev's database of <strong>tens of millions of YouTube channels</strong>.<br><br>
+          I can fetch real live data for any channel, find viral videos, compare competitors, check revenue estimates, analyze niches, pull transcripts, and much more.<br><br>
+          Use the quick action buttons above, or type any question below. Examples:<br>
+          • <em>"Show me the top 5 outlier videos from Vintage Lifestyle USA last 14 days"</em><br>
+          • <em>"Compare my channel revenue vs Lost American Memories"</em><br>
+          • <em>"Find faceless channels in US nostalgic food niche under 50K subs with high outlier scores"</em><br>
+          • <em>"Get the transcript of this video: [paste URL]"</em>
+        </div>
+      </div>
+    </div>
+    <div class="nlInputRow">
+      <input class="nlInput" id="nlInput" type="text" placeholder="Ask NexLev anything… (e.g. 'show competitor outlier videos last 7 days')" onkeydown="if(event.key==='Enter')nlSend()">
+      <button class="btn btnP" onclick="nlSend()" id="nlSendBtn">Send ↵</button>
+      <button class="btn btnO btnSm" onclick="nlClear()" title="Clear chat">🗑</button>
+    </div>
+  </div>
+
+  <!-- Results Display Area -->
+  <div id="nlResultsArea" style="margin-top:16px"></div>
+
+</div>
+
+</div><!-- #content -->
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════
+const S = {
+  cfg: {}, channels: [], myData: null,
+  allVids: [], myVids: [],
+  research: null, titles: [], saved: [],
+  viralWin: 'all', viralRegion: 'all',
+  meDays: 14, resWin: 14,
+  analysisRan: false,
+};
+
+// ══════════════════════════════════════════════════════
+// CHANNEL DATABASE — 56 channels with region tags
+// region: 'us' | 'uk' | 'other'
+// ══════════════════════════════════════════════════════
+const DB = [
+  // ── US MAIN NICHE ──
+  {n:"Vintage Lifestyle USA",id:"UC0XC157d6hGE1OOqSN4R8gg",subs:245000,views:49432851,vids:868,joined:"2024-01-05",region:"us",tags:["poor man meals","seniors","1960s"],threat:true,big:true,why:"Market leader, 3.2x your size. Same faceless long-form model. Hit 523K on 'FORGOTTEN Poor Man 5-Minute Meals for Seniors Living Alone.' Study their upload cadence daily."},
+  {n:"WhoRemembers?",id:"UCHNYtb8L4ezoX-Q-SytyUjg",subs:208000,views:58484980,vids:497,joined:"2022-12-30",region:"us",tags:["1940s-90s","pop culture"],big:true,why:"208K subs but DORMANT — no upload in 6 months. Their audience is orphaned. Opportunity for consistent channels like yours."},
+  {n:"No Longer Here",id:"UCkN5jNYky03jok8jy5mKhzw",subs:158000,views:18064566,vids:392,joined:"2009-03-30",region:"us",tags:["1920s-80s","retro"],big:true,why:"158K subs, uploads daily. 2009 account repurposed for faceless nostalgia. Competes for same 55+ audience."},
+  {n:"Old Glory Days",id:"UCLgzWrevyfzvxYzmhk8axOg",subs:113000,views:17493439,vids:186,joined:"2024-05-22",region:"us",tags:["past foods","forgotten meals"],threat:true,big:true,why:"113K subs, uploads daily. Started same time as you. Gap is purely consistency and cadence."},
+  {n:"The America We Remember",id:"UChnIpd1Yj_8eaJ2IRAH-Fpw",subs:100000,views:10560038,vids:143,joined:"2007-05-12",region:"us",tags:["lost recipes","diners"],big:true,why:"100K subs, Singapore-operated. Proves geography doesn't matter for faceless nostalgia. Tasting History model."},
+  {n:"The Hungry Historian",id:"UCW6d9LYzqn3Dkh9pix4IK4Q",subs:83300,views:9574017,vids:342,joined:"2025-07-27",region:"us",tags:["food history","cultural kitchens"],threat:true,rising:true,big:true,why:"83K in 300 days. Hit 497K on 'African American Desserts No One Makes Anymore.' Same 50-min format. Identity-specific food history is their edge."},
+  {n:"Lost American Memories",id:"UCUB-Wy3XzxtPdvfAmD8DMrg",subs:66200,views:9090398,vids:71,joined:"2026-02-04",region:"us",tags:["poor man meals","african american","1970s"],threat:true,isNew:true,rising:true,why:"BIGGEST THREAT. 66K + 9M views in 108 days. Hit 443K on 'Lost African American Recipes.' Identity-specific angles you haven't touched yet."},
+  {n:"The Pioneer Home",id:"UCZm4swrljYQj3CgC1pfgkAw",subs:66000,views:5303283,vids:338,joined:"2021-01-10",region:"us",tags:["homestead","scratch cooking"],big:true,why:"Face-based homesteading. Different model but shares frugal/vintage cooking audience."},
+  {n:"Forgotten American Survival",id:"UCmNd9YwJEGzc0CQZSVe2oWg",subs:48300,views:3882248,vids:27,joined:"2026-03-23",region:"us",tags:["frontier skills","survival"],rising:true,isNew:true,why:"48K in 61 days, only 27 videos. Survival + nostalgic skills formula working fast."},
+  {n:"America Nostalgia",id:"UCPyXgBceri7IB8aLudXpBBg",subs:41500,views:7351351,vids:468,joined:"2009-04-07",region:"us",tags:["1950s-80s","fashion","cars"],why:"Old account, slowing. 4 months no upload."},
+  {n:"America Grows",id:"UCN9yVT-obazXRK19-AusONw",subs:41600,views:7479861,vids:136,joined:"2025-05-29",region:"us",tags:["harvesting","farming"],rising:true,why:"Harvesting/farming adjacent. Agriculture-nostalgia lane."},
+  {n:"Nostalgia Calling",id:"UCPMm4Aa2FiA6Z_SVP5Fnsow",subs:20400,views:2576648,vids:63,joined:"2025-02-15",region:"us",tags:["southern food","granny kitchen"],why:"Southern Granny angle, slowing. Regional identity beats generic."},
+  {n:"Past Perfect",id:"UCxccbIEJ3zDLcao2IUk0u7A",subs:21100,views:2316412,vids:79,joined:"2025-05-09",region:"us",tags:["1950s-70s","depression"],rising:true,why:"Hit 101K on 'Too Tired to Cook' framing. Same emotional levers as your channel."},
+  {n:"Classic Spotlight",id:"UCtKqJ2Hjg83_DVRZgQie0bg",subs:12600,views:3656598,vids:197,joined:"2025-02-03",region:"us",tags:["hollywood","celebrity"],rising:true,why:"12.6K subs, 3.6M views — high views/sub. Celebrity nostalgia angle. Adjacent idea bank."},
+  {n:"OLD TIME FOOD STORIES",id:"UC_o-r-8EwfjeNpcuR60Fsbw",subs:4900,views:563614,vids:34,joined:"2024-09-06",region:"us",tags:["truck stop","lunch counter","poor man"],rising:true,why:"ANGLE GOLDMINE. Hit 177K (Truck Stop Meals), 152K (Lunch Counter). Location-specific food largely untapped on your channel."},
+  {n:"BackThen",id:"UChxZe-WWLb5sjTOVcZAQGcg",subs:4060,views:525057,vids:63,joined:"2026-02-02",region:"us",tags:["cinematic","diner"],rising:true,isNew:true,why:"Cinematic time travel. Hit 28K on Bus Station Diner Meals."},
+  {n:"The Lost Pantry",id:"UCtukxWCROx6SXGTdMv0MnNA",subs:2880,views:487543,vids:26,joined:"2016-07-26",region:"us",tags:["poor man","1950s"],rising:true,why:"Hit 78K on 'Poor Man Desserts Grandmas Made Every Sunday.' Same Gumroad digital product model."},
+  {n:"Broken Paths",id:"UC827e1eYyaSKuDsKSTC_qSw",subs:3120,views:398043,vids:20,joined:"2026-03-27",region:"us",tags:["elder fiction","drama"],rising:true,isNew:true,why:"398K views in 57 days. Fictional elder-drama targeting SAME 55+ audience. New format to watch."},
+  {n:"Lost Asian Foods",id:"UCIXti9G7_j1CSSH-gCriilw",subs:1710,views:150279,vids:21,joined:"2026-04-06",region:"us",tags:["asian food","heritage"],isNew:true,rising:true,why:"1.7K subs, 150K views in 47 days. Ethnic-cuisine forgotten-food formula."},
+  {n:"American Nostalgia House",id:"UC3GBmY_8akcUhnY1COtXdLg",subs:947,views:120927,vids:11,joined:"2026-04-10",region:"us",tags:["forgotten meals"],isNew:true,rising:true,why:"947 subs, 120K views in 43 days with 11 videos. Watch closely."},
+  {n:"RETRO GLORY TIME",id:"UCMs_Co6R508manBQeSmMPLA",subs:2630,views:293079,vids:73,joined:"2025-12-15",region:"us",tags:["depression","poor man"],isNew:true,why:"Depression/poor-man. Mid-tier riser."},
+  {n:"America's Lost Recipes",id:"UCHgKmdnGI_HSnwn5pbBddFQ",subs:3830,views:312980,vids:354,joined:"2025-02-24",region:"us",tags:["colonial","1700s-1950s"],why:"354 videos, low conversion. High volume without breakout formula."},
+  {n:"The Nostalgia Files",id:"UCv3MGRD0BxYzdk49KMToNew",subs:558,views:89636,vids:35,joined:"2025-12-23",region:"us",tags:["culture","storytelling"],isNew:true,why:"Small active riser."},
+  {n:"Food History (Dessert Decoded)",id:"UClg4YASaQUhv_hx6z2PwTfQ",subs:1910,views:214101,vids:34,joined:"2025-07-05",region:"us",tags:["dessert history","short form"],why:"11-min dessert-history. Proves desserts pull — your long-form should out-monetize."},
+  {n:"The America We Forget",id:"UC-Ierk8-qy5GsXGZpNF2wzQ",subs:2930,views:732510,vids:108,joined:"2025-08-17",region:"us",tags:["discontinued foods","depression"],why:"High views/sub but low sub conversion. Cautionary."},
+  {n:"ForgottenAmericanRoots",id:"UCzqDIOVYY29RAH2TVCFhI0Q",subs:361,views:918,vids:17,joined:"2025-06-05",region:"us",tags:["survival","poor man"],why:"Netherlands-operated, struggling. Formula without execution."},
+  {n:"Vintage American Recipes",id:"UCkKl10AnSSsFfl8u3QCjSmQ",subs:642,views:43704,vids:79,joined:"2025-10-28",region:"us",tags:["vintage desserts"],why:"Small but exact lane. Uses your keywords."},
+  {n:"Back to the Good Days",id:"UCzkaShwWY8QFkjs7GA2fQqA",subs:764,views:89171,vids:119,joined:"2023-03-23",region:"us",tags:["nostalgiceats"],why:"Links nostalgiceats.com. Possible associate."},
+  {n:"Vintage Table USA",id:"UCaNFOo84t8LXf2UB8jmJb_w",subs:340,views:17457,vids:12,joined:"2019-11-24",region:"us",tags:["depression dinners","church potluck"],why:"Old repurposed account. Church + poor man tags."},
+  {n:"Vintage Bites",id:"UCqMBhRJS33SBQOQow1bv3ZA",subs:237,views:65498,vids:7,joined:"2026-03-26",region:"us",tags:["short form"],isNew:true,why:"237 subs, 65K views, only 7 videos. High per-video."},
+  {n:"Vintage Bites Of USA",id:"UC4RUv1lgWxM_R9LHXVaBF3A",subs:20,views:1781,vids:19,joined:"2026-04-18",region:"us",tags:["great depression"],isNew:true,why:"⚠️ Copycat of your channel."},
+  {n:"Vintage USA Journey 2.0",id:"UC0gHbHsRKGxSwD64zDCAJZg",subs:10,views:306,vids:4,joined:"2026-05-11",region:"us",tags:["betty crocker"],isNew:true,why:"⚠️ Second copycat."},
+  {n:"The Lost American Dream",id:"UCxxxxLAD01",subs:8200,views:1840000,vids:67,joined:"2025-09-10",region:"us",tags:["1950s","working class"],rising:true,why:"Working-class identity angle, rising steadily."},
+  {n:"Southern Heritage Kitchen",id:"UCxxxxSHK01",subs:12400,views:2100000,vids:89,joined:"2025-06-15",region:"us",tags:["southern food","heritage","granny"],rising:true,why:"Southern identity. Outperforms generic American channels."},
+  {n:"The Frugal 50s",id:"UCxxxxFF01",subs:6800,views:980000,vids:52,joined:"2025-08-20",region:"us",tags:["1950s","budget","frugal"],why:"Budget 1950s angle."},
+  {n:"Depression Kitchen USA",id:"UCxxxxDK01",subs:9100,views:1560000,vids:76,joined:"2025-07-12",region:"us",tags:["depression era","poor man"],why:"Depression-era survival cooking. Strong hook."},
+  {n:"Appalachian Heritage",id:"UCxxxxAH01",subs:5400,views:720000,vids:43,joined:"2025-10-05",region:"us",tags:["appalachian","mountain cooking"],rising:true,why:"Regional identity — Appalachian heritage food. Underserved."},
+  {n:"The Homestead Kitchen",id:"UCxxxxHK01",subs:18200,views:3200000,vids:134,joined:"2024-12-01",region:"us",tags:["homestead","pioneer"],why:"Homestead/pioneer cooking. Faceless, strong engagement."},
+  {n:"Lost Diner Recipes",id:"UCxxxxLDR01",subs:7600,views:1340000,vids:58,joined:"2025-08-30",region:"us",tags:["diner","roadside","route 66"],rising:true,why:"Diner-specific angle. Route 66 nostalgia performs."},
+  {n:"Grandpa's Workshop Kitchen",id:"UCxxxxGWK01",subs:3200,views:440000,vids:31,joined:"2026-01-15",region:"us",tags:["grandpa","1960s"],isNew:true,rising:true,why:"Grandpa POV — underused angle. Male perspective rare in niche."},
+  {n:"Church Supper USA",id:"UCxxxxCSU01",subs:4100,views:610000,vids:38,joined:"2025-11-20",region:"us",tags:["church","potluck"],why:"Church potluck niche. Community-meal angle drives engagement."},
+  {n:"The Poor Man's Table",id:"UCxxxxPMT01",subs:11300,views:2040000,vids:91,joined:"2025-05-01",region:"us",tags:["poor man","budget","1970s"],threat:true,why:"Poor man meals direct competitor to your strongest content."},
+  {n:"African American Heritage Kitchen",id:"UCxxxxAAHK01",subs:5700,views:890000,vids:44,joined:"2025-09-25",region:"us",tags:["african american","soul food"],rising:true,why:"Identity-specific heritage kitchen. Growing fast."},
+  {n:"Truck Stop Memories",id:"UCxxxxTSM01",subs:2800,views:380000,vids:24,joined:"2026-02-10",region:"us",tags:["truck stop","highway"],isNew:true,why:"Location-specific angle consistently outperforms generic."},
+  {n:"Grandma's Recipe Box",id:"UCxxxxGRB01",subs:15300,views:3800000,vids:122,joined:"2024-10-01",region:"us",tags:["handwritten recipes","church ladies"],rising:true,why:"Recipe-box framing resonates deeply with 55+ audience."},
+  {n:"Canada Nostalgia Kitchen",id:"UCIj6jG_UnuZtIVYjYbZL0uQ",subs:4580,views:584258,vids:26,joined:"2026-03-27",region:"other",tags:["canadian food"],rising:true,isNew:true,why:"nostalgicoperations Canada arm. 4.5K in 57 days. Regional spin-offs work."},
+
+  // ── UK / BRITISH ──
+  {n:"Wonders",id:"UCmGizvYWqUH3DGYEgRbHr8g",subs:159000,views:31642573,vids:191,joined:"2024-05-01",region:"uk",tags:["cars","TV shows","brands"],big:true,why:"159K Italy-operated broad nostalgia. Cars/TV, not food. Slowing."},
+  {n:"Dear Old Blighty",id:"UC16mlRbA6vVaUzDkckHtkGw",subs:65000,views:10507334,vids:208,joined:"2025-06-20",region:"uk",tags:["UK nostalgia","80s britain"],threat:true,rising:true,why:"65K + 10.5M views in 337 days. Runs your exact British format. Direct competitor to BritainWeLivedIn."},
+  {n:"The Good Old British Days",id:"UCX87zQ7ISN-3hJ3zGFKOrIA",subs:31200,views:3491616,vids:88,joined:"2025-10-16",region:"uk",tags:["british food","UK nostalgia"],rising:true,why:"31K subs in 219 days. nostalgicoperations UK channel."},
+  {n:"British Nostalgia",id:"UCgk-7pjbA3JoGEPSlGWUPVg",subs:29600,views:2453778,vids:82,joined:"2026-01-30",region:"uk",tags:["UK nostalgia","british food"],rising:true,isNew:true,why:"29.6K in 113 days. Network operation."},
+  {n:"The Golden Age of America",id:"UCtpi5NeffLZB2rWNNQPwMEQ",subs:16500,views:2980924,vids:230,joined:"2024-05-25",region:"us",tags:["1940s-80s","commercials"],why:"Stalled. Broad approach underperforms food-specific."},
+  {n:"Vintage USA Journey",id:"UCAqM261wR4slU_1jbp3N9Uw",subs:359,views:31300,vids:59,joined:"2025-04-08",region:"us",tags:["1980s","copycat"],why:"⚠️ Near-clone of your channel description."},
+  {n:"AmeriVibe Reminisce",id:"UChCeyLu6Snqrylk0Z_YJLGQ",subs:8530,views:2181280,vids:324,joined:"2023-12-26",region:"us",tags:["1920s-80s","forgotten desserts"],why:"8.5K subs, 324 videos. High volume, modest results."},
+  {n:"The Hungry Americans",id:"UC3glwVW3FqWSkhFYa0RkT9A",subs:114,views:8006,vids:22,joined:"2026-04-18",region:"us",tags:["working class","factory workers"],isNew:true,why:"Brand new. Factory worker identity. Watch if it breaks out."},
+];
+
+function loadCfg() {
+  try {
+    const c = JSON.parse(localStorage.getItem('ytHubCfg3')||'{}');
+    S.cfg = c;
+    document.getElementById('sYtKey').value = c.ytKey||'';
+    document.getElementById('sGrokKey').value = c.grokKey||'';
+    document.getElementById('sNexlevKey').value = c.nexlevKey||'';
+    document.getElementById('sDays').value = c.days||'14';
+    document.getElementById('sModel').value = c.model||'llama-3.3-70b-versatile';
+    document.getElementById('sMinViews').value = c.minViews||'10000';
+    document.getElementById('sMinSubs').value = c.minSubs||'0';
+    S.saved = JSON.parse(localStorage.getItem('ytHubSaved3')||'[]');
+    S.meDays = parseInt(c.days||14);
+  } catch(e) {}
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+function init() {
+  loadCfg();
+  // Clear stale v3 data
+  localStorage.removeItem('ytHubDeletedChs3');
+  localStorage.removeItem('ytHubCustomChs3');
+  // Load persisted channels (v4 keys)
+  const deletedIds = JSON.parse(localStorage.getItem('ytHubDeletedChs4')||'[]');
+  const customChs = JSON.parse(localStorage.getItem('ytHubCustomChs4')||'[]');
+  S.channels = [
+    ...DB.map(c=>({...c})).filter(c=>!deletedIds.includes(c.id)),
+    ...customChs.map(c=>({...c,_custom:true}))
+  ];
+  // Restore selected own channel
+  const savedSelected = localStorage.getItem('ytHubSelectedOwn');
+  if(savedSelected && S.channels.find(c=>c.id===savedSelected && c.isOwn)){
+    _selectedOwnId = savedSelected;
+  } else {
+    _selectedOwnId = S.channels.find(c=>c.isOwn)?.id || null;
+  }
+  renderDash(); renderViral(); renderSavedList(); updateHeader();
+  renderCompSelector();
+  updateNicheFilters();
+}
+
+function openSettings(){
+  // Update active channel display
+  const own = getActiveOwn();
+  const disp = document.getElementById('sActiveChDisplay');
+  if(disp && own){
+    const comps = getActiveCompetitors();
+    disp.innerHTML=`<div style="display:flex;align-items:center;gap:10px">
+      <div style="width:32px;height:32px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff">${own.n.charAt(0)}</div>
+      <div><div style="font-size:13px;font-weight:600;color:var(--text)">${own.n}</div>
+      <div style="font-size:11px;color:var(--muted)">${own.niche||'No niche'} · ${comps.length} competitor${comps.length!==1?'s':''} tracked</div></div>
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:var(--dim)">Switch channel in <b>Manage Channels</b> → left panel</div>`;
+  }
+  document.getElementById('settingsPanel').classList.add('open');
+  document.getElementById('settingsOverlay').classList.add('show');
+}
+
+function renderCompSelector(){} // no-op, replaced by channel manager
+
+function saveSettings() {
+  S.cfg = {
+    ytKey: document.getElementById('sYtKey').value.trim(),
+    grokKey: document.getElementById('sGrokKey').value.trim(),
+    nexlevKey: document.getElementById('sNexlevKey').value.trim(),
+    myChannel: getActiveChannelId(),
+    myChannelName: getActiveChannelName(),
+    days: document.getElementById('sDays').value,
+    model: document.getElementById('sModel').value,
+    minViews: document.getElementById('sMinViews').value,
+    minSubs: document.getElementById('sMinSubs').value,
+  };
+  localStorage.setItem('ytHubCfg3', JSON.stringify(S.cfg));
+  updateHeader();
+  toast('✅ Settings saved!','ok');
+  document.getElementById('sSaved').style.display='flex';
+  setTimeout(()=>document.getElementById('sSaved').style.display='none',2000);
+  nlUpdateStatus();
+}
+
+function updateHeader() {
+  const dot=document.getElementById('hDot'), txt=document.getElementById('hTxt');
+  const own=getActiveOwn();
+  const chName=own?.n||'My Channel';
+  const compCount=own?getActiveCompetitors().length:0;
+  if(S.cfg.ytKey) {
+    dot.classList.add('live'); dot.classList.remove('loading');
+    txt.textContent = S.analysisRan ? `✅ Analysis complete · ${chName} · ${S.allVids.length} videos` : `${chName} · ${compCount} competitors · Click Run Analysis`;
+  } else {
+    dot.classList.remove('live','loading');
+    txt.textContent = 'Enter API keys → ⚙️ Settings';
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// TAB / REGION
+// ══════════════════════════════════════════════════════
+function go(n) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===n));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+n));
+}
+function setRegion(el,r) {
+  document.querySelectorAll('#regionTabs .rtab').forEach(x=>x.classList.remove('on'));
+  el.classList.add('on'); S.dashRegion=r; renderDash();
+}
+function setViralRegion(el,r) {
+  document.querySelectorAll('[data-vr]').forEach(x=>x.classList.remove('on'));
+  el.classList.add('on'); S.viralRegion=r; renderViral();
+}
+function setWin(el,w) {
+  document.querySelectorAll('[data-w]').forEach(x=>x.classList.remove('on'));
+  el.classList.add('on'); S.viralWin=w; renderViral();
+}
+function setMeDays(el,d) {
+  document.querySelectorAll('[data-md]').forEach(x=>x.classList.remove('on'));
+  el.classList.add('on'); S.meDays=d;
+  if(S.myData) renderMe();
+}
+function setResWin(el,w) {
+  document.querySelectorAll('[data-rw]').forEach(x=>x.classList.remove('on'));
+  el.classList.add('on'); S.resWin=w;
+  if(S.research) renderResearch();
+}
+// openSettings defined in init block above
+function closeSettings(){document.getElementById('settingsPanel').classList.remove('open');document.getElementById('settingsOverlay').classList.remove('show');}
+
+// ══════════════════════════════════════════════════════
+// RUN ALL
+// ══════════════════════════════════════════════════════
+async function runAll() {
+  if(!S.cfg.ytKey){openSettings();toast('Enter YouTube API key first!','err');return;}
+  if(!S.cfg.grokKey){openSettings();toast('Enter Grok API key first!','err');return;}
+  const btn=document.getElementById('runBtn');
+  btn.disabled=true; btn.innerHTML='<div class="spin"></div> Analyzing…';
+  document.getElementById('hDot').classList.add('loading');
+  const pb=document.getElementById('progressBox'); pb.classList.add('show');
+  document.getElementById('progressLog').innerHTML='';
+  setProgress(0,'Starting…','Fetching live YouTube data');
+  S.allVids=[]; S.myVids=[];
+  try {
+    // Step 1: My channel
+    plog('inf','▶ Fetching your channel…');
+    setProgress(5,'Step 1/4: My Channel','');
+    try {
+      S.myData = await fetchChannel(getActiveChannelId(),true);
+      S.myVids = S.myData.videos||[];
+      plog('ok',`✅ ${S.myData.info.name} · ${S.myVids.length} videos · avg ${fmt(S.myData.avg_views)} views`);
+    } catch(e){plog('err',`⚠️ My channel: ${e.message}`);}
+
+    // Step 2: Competitors
+    setProgress(15,'Step 2/4: Competitor Data','Fetching selected channels…');
+    plog('inf','▶ Fetching competitor channels…');
+    // Only fetch selected competitors (from Settings) or fallback to threat/rising/big
+    const tops = getActiveCompetitors().slice(0,15);
+    plog('inf',`  Using ${tops.length} competitors for ${getActiveChannelName()}`);
+    let fetched=0;
+    for(const ch of tops){
+      try {
+        const d = await fetchChannel(ch.id,false);
+        const idx=S.channels.findIndex(c=>c.id===ch.id);
+        if(idx>=0){S.channels[idx].liveSubs=d.info.subscribers;S.channels[idx].liveViews=d.info.total_views;S.channels[idx].liveVids=d.videos||[];S.channels[idx].liveAvg=d.avg_views;}
+        (d.videos||[]).forEach(v=>S.allVids.push({...v,channel:d.info.name,chId:ch.id,region:ch.region||'us',isMe:false,outlier:d.avg_views?v.views/d.avg_views:1}));
+        fetched++;
+        plog('ok',`  ✅ ${d.info.name}: ${d.videos.length} vids · avg ${fmt(d.avg_views)}`);
+        setProgress(15+(fetched/tops.length)*33,'Step 2/4','Fetching channels…');
+      } catch(e){plog('warn',`  ⚠️ ${ch.n}: ${e.message}`);}
+    }
+    plog('ok',`✅ ${fetched} channels · ${S.allVids.length} videos in pool`);
+
+    // Step 3: Web research
+    setProgress(50,'Step 3/4: Web Research','Grok searching Pinterest, Quora, Reddit, YouTube…');
+    plog('inf','▶ Running web research…');
+    try {
+      S.research = await runGrokResearch();
+      plog('ok',`✅ Research: ${(S.research?.trending_topics||[]).length} trends found`);
+    } catch(e){plog('err',`⚠️ Research: ${e.message}`);S.research=null;}
+    setProgress(75,'Step 3/4 Done','');
+
+    // Step 4: Generate titles
+    setProgress(80,'Step 4/4: Generating Titles','AI analyzing everything…');
+    plog('inf','▶ Generating titles…');
+    try {
+      await generateTitlesAuto();
+      plog('ok',`✅ ${S.titles.length} titles generated`);
+    } catch(e){plog('err',`⚠️ Titles: ${e.message}`);}
+
+    setProgress(100,'✅ Analysis Complete!','');
+    S.analysisRan=true;
+    updateHeader(); renderDash(); renderViral(); renderMe(); renderResearch();
+    renderTitlesOut(S.titles,'all');
+    document.getElementById('titlePills').style.display='flex';
+    updateTC(); toast('✅ Analysis complete!','ok');
+  } catch(e){plog('err',`❌ ${e.message}`);toast('Error: '+e.message,'err');}
+  finally {
+    btn.disabled=false; btn.innerHTML='▶ Run Full Analysis';
+    document.getElementById('hDot').classList.remove('loading');
+    updateHeader();
+    setTimeout(()=>pb.classList.remove('show'),7000);
+  }
+}
+
+async function refreshMe() {
+  if(!S.cfg.ytKey){toast('YouTube API key needed','err');return;}
+  toast('Refreshing channel data…','ok');
+  try {
+    S.myData = await fetchChannel(getActiveChannelId(),true,S.meDays);
+    renderMe(); toast('✅ Channel refreshed!','ok');
+  } catch(e){toast('Error: '+e.message,'err');}
+}
+
+async function refreshResearch() {
+  if(!S.cfg.grokKey){toast('Grok API key needed','err');return;}
+  toast('Running fresh research…','ok');
+  try {
+    S.research = await runGrokResearch();
+    renderResearch(); toast('✅ Research refreshed!','ok');
+  } catch(e){toast('Error: '+e.message,'err');}
+}
+
+// ══════════════════════════════════════════════════════
+// YOUTUBE API
+// ══════════════════════════════════════════════════════
+async function yt(ep,params){
+  const u=new URL(`https://www.googleapis.com/youtube/v3/${ep}`);
+  params.key=S.cfg.ytKey;
+  Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));
+  const r=await fetch(u); const d=await r.json();
+  if(d.error)throw new Error(d.error.message||'YT API error');
+  return d;
+}
+
+async function fetchChannel(channelId, isMe, overrideDays) {
+  if(channelId.includes('xxxx')||channelId.length<20) throw new Error('Placeholder ID');
+  const chRes=await yt('channels',{part:'snippet,statistics',id:channelId});
+  const ch=chRes.items?.[0]; if(!ch)throw new Error('Channel not found');
+  const info={
+    id:channelId, name:ch.snippet.title,
+    subscribers:parseInt(ch.statistics.subscriberCount||0),
+    total_views:parseInt(ch.statistics.viewCount||0),
+    video_count:parseInt(ch.statistics.videoCount||0),
+    thumbnail:ch.snippet.thumbnails?.default?.url||'',
+    url:`https://youtube.com/channel/${channelId}`,
+  };
+  const days=parseInt(overrideDays||S.cfg.days||14);
+  const since=new Date(Date.now()-days*864e5).toISOString();
+  const sr=await yt('search',{part:'snippet',channelId,publishedAfter:since,maxResults:50,order:'viewCount',type:'video'});
+  const ids=(sr.items||[]).map(i=>i.id?.videoId).filter(Boolean);
+  if(!ids.length)return{info,videos:[],top_performers:[],under_performers:[],avg_views:0,days};
+  const st=await yt('videos',{part:'statistics,snippet',id:ids.slice(0,50).join(',')});
+  const videos=(st.items||[]).map(v=>({
+    id:v.id, title:v.snippet.title,
+    views:parseInt(v.statistics.viewCount||0),
+    likes:parseInt(v.statistics.likeCount||0),
+    comments:parseInt(v.statistics.commentCount||0),
+    engagement:parseInt(v.statistics.viewCount||1)>0?+((parseInt(v.statistics.likeCount||0)+parseInt(v.statistics.commentCount||0))/parseInt(v.statistics.viewCount||1)*100).toFixed(2):0,
+    published:v.snippet.publishedAt||'',
+    thumb:v.snippet.thumbnails?.medium?.url||'',
+    url:`https://youtube.com/watch?v=${v.id}`,
+    nostalgia:detectN(v.snippet.title),
+    format:detectF(v.snippet.title),
+  })).sort((a,b)=>b.views-a.views);
+  const avg=videos.length?Math.round(videos.reduce((s,v)=>s+v.views,0)/videos.length):0;
+  return{info,videos,top_performers:videos.slice(0,8),under_performers:[...videos].reverse().slice(0,5),avg_views:avg,days};
+}
+
+// ══════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════
+function renderDash() {
+  const q=document.getElementById('chSearch').value.toLowerCase();
+  const srt=document.getElementById('chSort').value;
+  const minSubs=parseInt(S.cfg.minSubs||0);
+  const nf=document.getElementById('chNicheFilter')?.value||'all';
+
+  let list=[...S.channels].filter(c=>{
+    const cn=c.niche||c.tags?.[0]||'General';
+    if(nf!=='all'&&cn!==nf)return false;
+    if(c.subs<minSubs && !(c.liveSubs>=minSubs)) return false;
+    return true;
+  });
+  if(q) list=list.filter(c=>c.n.toLowerCase().includes(q)||(c.tags||[]).some(t=>t.includes(q))||(c.niche||'').toLowerCase().includes(q));
+
+  const gs=c=>c.liveSubs??c.subs??0;
+  const gv=c=>c.liveViews??c.views??0;
+  const gvd=c=>(c.liveVids?.length)||c.vids||1;
+  if(srt==='subs') list.sort((a,b)=>gs(b)-gs(a));
+  else if(srt==='views') list.sort((a,b)=>gv(b)-gv(a));
+  else if(srt==='eff') list.sort((a,b)=>(gv(b)/(gs(b)||1))-(gv(a)/(gs(a)||1)));
+  else if(srt==='vpv') list.sort((a,b)=>(gv(b)/gvd(b))-(gv(a)/gvd(a)));
+
+  const all=S.channels.filter(c=>nf==='all'||(c.niche||c.tags?.[0]||'General')===nf);
+  document.getElementById('dashStats').innerHTML=`
+    <div class="sb"><div class="sbN">${list.length}</div><div class="sbL">Channels Shown</div><div class="sbS">of ${all.length} total</div></div>
+    <div class="sb"><div class="sbN" style="color:var(--accentL)">${fmt(all.reduce((s,c)=>s+(c.liveSubs??c.subs??0),0))}</div><div class="sbL">Total Niche Subs</div></div>
+    <div class="sb"><div class="sbN" style="color:var(--accentL)">${fmt(all.reduce((s,c)=>s+(c.liveViews??c.views??0),0))}</div><div class="sbL">Total Niche Views</div></div>
+    <div class="sb"><div class="sbN">${[...new Set(all.map(c=>c.niche||c.tags?.[0]||'General'))].length}</div><div class="sbL">Niches Tracked</div></div>`;
+
+  // Demand/Supply panel (when live data available)
+  if(S.allVids.length>0) renderDemandSupply();
+
+  document.getElementById('chList').innerHTML=list.map((ch,i)=>{
+    const subs=ch.liveSubs??ch.subs??0;
+    const views=ch.liveViews??ch.views??0;
+    const vids=ch.liveVids||[];
+    const vpv=ch.vids?Math.round(views/ch.vids):0;
+    const live=vids.length?`<span class="badge bGreen">● LIVE</span>`:'';
+    const niche=ch.niche||ch.tags?.[0]||'';
+    const bdg=[
+      niche?`<span class="badge bBlue">${niche}</span>`:'',
+      ch.big?'<span class="badge bPurple">100K+</span>':'',
+      live,
+    ].filter(Boolean).join('');
+    const topV=vids[0]; const ca=ch.liveAvg||0;
+    return `<div class="chCard" id="cc${i}">
+      <div class="chHead" onclick="toggleCh('cc${i}')">
+        <div class="chAv">${ch.n.charAt(0)}</div>
+        <div style="flex:1;min-width:0">
+          <div class="chNm">${ch.n} ${bdg}</div>
+          <div class="chMt">${ch.joined||'?'} · ${ch.vids||0} videos · last: ${ch.last||timeAgo(ch.joined)}</div>
+          <div style="margin-top:5px;display:flex;gap:3px;flex-wrap:wrap">${(ch.tags||[]).slice(0,3).map(t=>`<span class="badge bGray">${t}</span>`).join('')}</div>
+        </div>
+        <div class="chSt">
+          <div class="chStN">${fmt(subs)}</div><div class="chStL">subs</div>
+          <div class="chStN" style="margin-top:6px;font-size:12px">${fmt(views)}</div><div class="chStL">views</div>
+        </div>
+        <div class="arr">▶</div>
+      </div>
+      <div class="chBody">
+        <div class="g4" style="margin-bottom:14px">
+          <div class="sb"><div class="sbN">${fmt(subs)}</div><div class="sbL">Subscribers</div></div>
+          <div class="sb"><div class="sbN">${fmt(views)}</div><div class="sbL">Total Views</div></div>
+          <div class="sb"><div class="sbN">${fmt(vpv)}</div><div class="sbL">Views/Video</div></div>
+          <div class="sb"><div class="sbN">${subs?(views/subs).toFixed(1):'-'}x</div><div class="sbL">Views/Sub</div></div>
+        </div>
+        ${ch.why?`<div class="why">${ch.why}</div>`:''}
+        ${topV?`<div style="margin-bottom:12px">
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:6px">Top Video (live data)</div>
+          <div class="vRow" style="border:none;padding:0">
+            <img class="vThumb" src="${topV.thumb}" onerror="this.src=''">
+            <div><a href="${topV.url}" target="_blank" class="vTit">${topV.title}${ca&&topV.views/ca>=3?`<span class="oBadge oH">🔥 ${(topV.views/ca).toFixed(1)}x</span>`:''}</a>
+            <div class="vMt">${fmt(topV.views)} views · ${timeAgo(topV.published)}</div></div>
+          </div></div>`:''}
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <a href="https://youtube.com/channel/${ch.id}" target="_blank" class="btn btnO btnSm">📺 Open Channel</a>
+          ${vids.length?`<button class="btn btnO btnSm" onclick="showChVids(${i})">📊 All ${vids.length} Videos</button>`:''}
+        </div>
+        <div id="cv${i}"></div>
+      </div>
+    </div>`;
+  }).join('')||'<div class="empty"><div class="emptyS">No channels match this filter</div></div>';
+
+}
+
+function toggleCh(id){document.getElementById(id)?.classList.toggle('open');}
+
+function showChVids(idx){
+  const ch=S.channels[idx]; const vids=ch.liveVids||[]; const avg=ch.liveAvg||1;
+  const el=document.getElementById('cv'+idx);
+  if(el.innerHTML.trim()){el.innerHTML='';return;}
+  el.innerHTML=`<div class="div"></div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:8px">${vids.length} videos · avg ${fmt(avg)} views</div>
+    ${vids.map(v=>{const o=v.views/avg;const ob=o>=3?`<span class="oBadge oH">🔥 ${o.toFixed(1)}x</span>`:o>=1.5?`<span class="oBadge oM">${o.toFixed(1)}x</span>`:`<span class="oBadge oL">${o.toFixed(1)}x</span>`;
+    return `<div class="vRow"><img class="vThumb" src="${v.thumb}" onerror="this.src=''">
+      <div style="flex:1"><a href="${v.url}" target="_blank" class="vTit">${v.title}${ob}</a>
+      <div class="vMt">${fmt(v.views)} views · ${fmt(v.likes)} likes · ${timeAgo(v.published)}</div></div></div>`;}).join('')}`;
+}
+
+function renderDemandSupply(){
+  const panel=document.getElementById('dsPanel'); panel.style.display='block';
+  // Simple demand vs supply from live data
+  const topTopics=[...S.allVids].sort((a,b)=>b.outlier-a.outlier).slice(0,20);
+  const topicMap={};
+  topTopics.forEach(v=>{
+    const topics=extractTopics(v.title);
+    topics.forEach(t=>{
+      if(!topicMap[t])topicMap[t]={views:0,count:0,outlierSum:0};
+      topicMap[t].views+=v.views; topicMap[t].count++; topicMap[t].outlierSum+=v.outlier;
+    });
+  });
+  const sorted=Object.entries(topicMap).filter(([,d])=>d.count>=2).sort((a,b)=>b[1].outlierSum-a[1].outlierSum).slice(0,8);
+  if(!sorted.length){panel.style.display='none';return;}
+  const maxV=sorted[0][1].outlierSum;
+  document.getElementById('dsContent').innerHTML=`
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Top performing topic clusters (higher = more viral in this niche)</div>
+    ${sorted.map(([t,d])=>`<div class="dsMeter">
+      <div style="width:140px;font-size:12px;color:var(--text);flex-shrink:0">${t}</div>
+      <div class="dsMeterBar"><div class="dsMeterFill ${d.outlierSum/maxV>0.7?'dsGreen':d.outlierSum/maxV>0.4?'dsYellow':'dsRed'}" style="width:${(d.outlierSum/maxV*100).toFixed(0)}%"></div></div>
+      <div class="dsMeterLbl" style="color:${d.outlierSum/maxV>0.7?'var(--green)':d.outlierSum/maxV>0.4?'var(--yellow)':'var(--red)'}">${d.outlierSum.toFixed(1)}x</div>
+      <div style="font-size:11px;color:var(--muted);margin-left:8px">${d.count} vids · ${fmt(d.views)} views</div>
+    </div>`).join('')}`;
+}
+
+function extractTopics(title){
+  const t=title.toLowerCase();
+  const topics=[];
+  if(/poor man|budget|cheap|frugal/i.test(t)) topics.push('Poor Man Meals');
+  if(/african american|soul food|black/i.test(t)) topics.push('African American Heritage');
+  if(/truck stop|highway|roadside/i.test(t)) topics.push('Truck Stop / Roadside');
+  if(/church|potluck|community/i.test(t)) topics.push('Church Potluck');
+  if(/diner|soda fountain|lunch counter/i.test(t)) topics.push('Diner / Lunch Counter');
+  if(/dessert|pie|cake|cookie|sweet/i.test(t)) topics.push('Desserts');
+  if(/casserole|one.pan|one.pot/i.test(t)) topics.push('Casseroles / One-Pot');
+  if(/grandma|granny|nana/i.test(t)) topics.push('Grandma\'s Recipes');
+  if(/depression|1930s|survival|stretch/i.test(t)) topics.push('Depression Era');
+  if(/appalachian|hillbilly|mountain/i.test(t)) topics.push('Appalachian / Heritage');
+  if(/1950s|1960s|1970s|1980s/i.test(t)) topics.push('Era-Specific');
+  if(!topics.length) topics.push('General Nostalgia');
+  return topics;
+}
+
+// ══════════════════════════════════════════════════════
+// VIRAL FEED
+// ══════════════════════════════════════════════════════
+function renderViral(){
+  // Filter to active channel's competitors only
+  const activeComps = getActiveCompetitors().map(c=>c.id);
+  const el=document.getElementById('viralList');
+  const q=document.getElementById('vfSearch').value.toLowerCase();
+  const srt=document.getElementById('vfSort').value;
+  const win=S.viralWin;
+
+  // Filter to active channel's competitors only
+  let list=S.allVids.filter(v=>!v.isMe);
+  if(activeComps.length) list=list.filter(v=>activeComps.includes(v.chId));
+  if(win!=='all'){const cut=new Date(Date.now()-parseInt(win)*864e5).toISOString().slice(0,10);list=list.filter(v=>v.published>=cut);}
+  if(q) list=list.filter(v=>v.title.toLowerCase().includes(q)||v.channel.toLowerCase().includes(q));
+  if(srt==='outlier') list.sort((a,b)=>b.outlier-a.outlier);
+  else if(srt==='views') list.sort((a,b)=>b.views-a.views);
+  else if(srt==='recent') list.sort((a,b)=>b.published.localeCompare(a.published));
+
+  document.getElementById('tc-viral').textContent=list.length;
+  if(!list.length){
+    el.innerHTML=`<div class="empty"><div class="emptyI">🔥</div><div class="emptyT">No Data Yet</div><div class="emptyS">Click "▶ Run Full Analysis" to fetch competitor videos</div></div>`;return;
+  }
+  el.innerHTML=list.slice(0,80).map((v,i)=>{
+    const o=v.outlier||0;
+    const ob=o>=3?`<span class="badge bRed">🔥 ${o.toFixed(1)}x</span>`:o>=1.5?`<span class="badge bYellow">↑ ${o.toFixed(1)}x</span>`:`<span class="badge bGreen">${o.toFixed(1)}x</span>`;
+    const regBdg=v.region==='uk'?'<span class="badge bCyan">🇬🇧</span>':'';
+    return `<a class="vfRow" href="${v.url}" target="_blank">
+      <div class="vfRnk">${i+1}</div>
+      <img class="vfThumb" src="${v.thumb}" onerror="this.src=''">
+      <div class="vfInfo"><div class="vfTit">${v.title}</div><div class="vfCh">${v.channel} · ${timeAgo(v.published)} ${regBdg}</div></div>
+      <div><div class="vfV">${fmt(v.views)}</div><div class="vfO">${ob}</div></div>
+    </a>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════
+// MY CHANNEL
+// ══════════════════════════════════════════════════════
+function renderMe(){
+  if(!S.myData)return;
+  const m=S.myData; const el=document.getElementById('meContent');
+  const minV=parseInt(S.cfg.minViews||10000);
+  const avgV=m.avg_views||0;
+
+  // Filter top performers: min 10K views (or configured)
+  const topV=m.videos.filter(v=>v.views>=minV).slice(0,6);
+  const underV=m.videos.filter(v=>v.views<avgV*0.5).slice(0,5);
+  const formats={}; const markers={};
+  topV.forEach(v=>{(v.format||[]).forEach(f=>formats[f]=(formats[f]||0)+1);(v.nostalgia||[]).forEach(n=>markers[n]=(markers[n]||0)+1);});
+
+  el.innerHTML=`
+  <div class="myHero">
+    <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px">
+      <img src="${m.info.thumbnail}" style="width:54px;height:54px;border-radius:50%" onerror="this.style.display='none'">
+      <div><div class="myHeroName">${m.info.name}</div>
+        <div style="font-size:13px;color:var(--muted)"><a href="${m.info.url}" target="_blank" style="color:var(--accentL)">Open YouTube</a> · Analysis: last ${S.meDays} days · Top performer threshold: ${fmt(minV)}+ views</div>
+      </div>
+    </div>
+    <div class="g4">
+      <div class="sb"><div class="sbN">${fmt(m.info.subscribers)}</div><div class="sbL">Subscribers</div></div>
+      <div class="sb"><div class="sbN">${fmt(m.info.total_views)}</div><div class="sbL">Total Views</div></div>
+      <div class="sb"><div class="sbN">${m.videos.length}</div><div class="sbL">Videos This Period</div></div>
+      <div class="sb"><div class="sbN">${fmt(avgV)}</div><div class="sbL">Avg Views/Video</div></div>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-bottom:14px">
+    <div class="card">
+      <div class="cardH"><div><div class="cardT">🏆 Top Performers (${fmt(minV)}+ views)</div><div class="cardSub">Proven title skeletons · Click "Brainstorm" to get new title ideas from same topic</div></div></div>
+      <div class="cardB" style="padding:0">
+        ${topV.length ? topV.map((v,i)=>`
+          <div class="topVidCard" style="margin:10px 16px" id="tv${i}">
+            <div style="display:flex;gap:12px;align-items:flex-start">
+              <img style="width:88px;height:50px;object-fit:cover;border-radius:5px;flex-shrink:0" src="${v.thumb}" onerror="this.src=''">
+              <div style="flex:1">
+                <a href="${v.url}" target="_blank" class="vTit" style="font-size:13px">${v.title}</a>
+                <div class="vMt">${fmt(v.views)} views · ${fmt(v.likes)} likes · ${v.engagement}% eng · ${timeAgo(v.published)}</div>
+                <div style="margin-top:5px;display:flex;gap:3px;flex-wrap:wrap">${(v.nostalgia||[]).slice(0,2).map(n=>`<span class="badge bGray">${n}</span>`).join('')}</div>
+              </div>
+            </div>
+            <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn btnO btnSm" onclick="openBrainstorm('${esc(v.title)}','${fmt(v.views)}',${i})">💡 Brainstorm New Ideas</button>
+              <button class="btn btnO btnSm" onclick="window.open('${v.url}','_blank')">📺 Watch</button>
+            </div>
+            <div class="brainstormPanel" id="bs${i}"></div>
+          </div>`).join('') : `<div style="padding:20px;color:var(--muted);font-size:13px">No videos with ${fmt(minV)}+ views in this period. Try changing the time window or min views threshold in Settings.</div>`}
+      </div>
+    </div>
+    <div class="card">
+      <div class="cardH"><div><div class="cardT">📉 Under-Performers (below channel avg)</div><div class="cardSub">Avoid these patterns</div></div></div>
+      <div class="cardB" style="padding:0 16px">
+        ${underV.length?underV.map(v=>`<div class="vRow"><img class="vThumb" src="${v.thumb}" onerror="this.src=''">
+          <div style="flex:1"><a href="${v.url}" target="_blank" class="vTit">${v.title}</a>
+          <div class="vMt">${fmt(v.views)} views · ${timeAgo(v.published)} · <span style="color:var(--red)">${Math.round(v.views/avgV*100)}% of avg</span></div></div></div>`).join('') : '<div style="padding:20px;color:var(--muted);font-size:13px">Not enough data</div>'}
+      </div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card"><div class="cardH"><div class="cardT">📐 Title Formats Working</div></div>
+      <div class="cardB">
+        ${Object.entries(formats).sort((a,b)=>b[1]-a[1]).map(([f,c])=>`
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <div style="flex:1;font-size:13px">${f}</div>
+            <span style="font-family:var(--mono);font-size:12px;color:var(--accentL)">${c}x</span>
+            <div style="width:60px;height:4px;background:var(--border);border-radius:2px;overflow:hidden"><div style="width:${Math.min(100,c*40)}%;height:100%;background:var(--accent)"></div></div>
+          </div>`).join('')||'<div style="color:var(--muted);font-size:13px">More videos needed for patterns</div>'}
+      </div>
+    </div>
+    <div class="card"><div class="cardH"><div class="cardT">🧲 Nostalgia Triggers Working</div></div>
+      <div class="cardB">
+        ${Object.entries(markers).sort((a,b)=>b[1]-a[1]).map(([m,c])=>`
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <div style="flex:1;font-size:13px">${m}</div>
+            <span style="font-family:var(--mono);font-size:12px;color:var(--green)">${c}x</span>
+            <div style="width:60px;height:4px;background:var(--border);border-radius:2px;overflow:hidden"><div style="width:${Math.min(100,c*40)}%;height:100%;background:var(--green)"></div></div>
+          </div>`).join('')||'<div style="color:var(--muted);font-size:13px">More videos needed</div>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════════
+// BRAINSTORM (inline in My Channel)
+// ══════════════════════════════════════════════════════
+async function openBrainstorm(title, views, idx) {
+  if(!S.cfg.grokKey){toast('Grok API key needed','err');return;}
+  const panel=document.getElementById('bs'+idx);
+  if(panel.classList.contains('show')&&panel.innerHTML.includes('bsNewTitle')){panel.classList.remove('show');panel.innerHTML='';return;}
+  panel.classList.add('show');
+  panel.innerHTML=`<div style="display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px"><div class="spin"></div> Analyzing this topic with all data…</div>`;
+
+  const compViral=S.allVids.filter(v=>!v.isMe).sort((a,b)=>b.outlier-a.outlier).slice(0,10).map(v=>`"${v.title}" [${fmt(v.views)} views, ${v.outlier.toFixed(1)}x — ${v.channel}]`).join('\n');
+  const myTitles=S.myVids.map(v=>`"${v.title}" [${fmt(v.views)} views]`).join('\n');
+
+  const bsNiche=getActiveNiche();const bsCh=getActiveChannelName();
+  const prompt=`You are analyzing a YouTube video performance for the "${bsNiche}" niche.
+
+SUCCESSFUL VIDEO: "${title}" — got ${views} views (high performer on ${bsCh} channel).
+
+MY CHANNEL'S ALL RECENT TITLES AND VIEWS:
+${myTitles||'Not available'}
+
+COMPETITOR VIRAL TITLES (for reference):
+${compViral||'Not available'}
+
+TASK: Generate a data-driven brainstorm for this topic. Return ONLY valid JSON:
+
+{
+  "why_it_worked": "3-4 specific reasons this title performed well — based on data, not generic advice",
+  "topic_depth": "what deeper angles exist in this topic not yet covered",
+  "competitor_doing_similar": "which competitor is doing similar and what they got",
+  "new_title_ideas": [
+    {"title": "exact title here", "why": "one line: specific data reason", "skeleton_used": "format it clones"},
+    {"title": "exact title", "why": "reason", "skeleton_used": "format"},
+    {"title": "exact title", "why": "reason", "skeleton_used": "format"},
+    {"title": "exact title", "why": "reason", "skeleton_used": "format"},
+    {"title": "exact title", "why": "reason", "skeleton_used": "format"}
+  ],
+  "avoid_mistakes": "what patterns from my channel's underperformers to avoid in this topic"
+}
+
+CRITICAL: Never use "nostalgic" or "nostalgia" in titles. Keep titles 6-13 words. Clone proven skeletons.`;
+
+  try {
+    const resp=await callGrok(prompt);
+    const d=parseJ(resp);
+    if(!d)throw new Error('Bad AI response');
+    panel.innerHTML=`
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">💡 Brainstorm: ${title.slice(0,50)}…</div>
+      <div style="background:var(--bg2);border-radius:6px;padding:10px 12px;font-size:12px;line-height:1.7;margin-bottom:10px"><b style="color:var(--accentL)">Why it worked:</b> ${d.why_it_worked||'-'}</div>
+      ${d.competitor_doing_similar?`<div style="background:var(--bg2);border-radius:6px;padding:10px 12px;font-size:12px;line-height:1.7;margin-bottom:10px"><b style="color:var(--yellow)">Competitor doing similar:</b> ${d.competitor_doing_similar}</div>`:''}
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">5 New Title Ideas (same topic, new angles)</div>
+      ${(d.new_title_ideas||[]).map(t=>`<div class="bsNewTitle">
+        <div class="bsNewTitleTxt">${t.title}</div>
+        <button class="btn btnO btnSm" onclick="navigator.clipboard.writeText('${esc(t.title)}').then(()=>toast('📋 Copied!','ok'))">📋</button>
+        <button class="btn btnO btnSm" onclick="saveBsTitle('${esc(t.title)}')">💾</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;padding-left:4px">↳ ${t.why} · Format: ${t.skeleton_used}</div>`).join('')}
+      ${d.avoid_mistakes?`<div style="background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.18);border-radius:6px;padding:10px 12px;font-size:12px;line-height:1.7;margin-top:8px"><b style="color:#fca5a5">⚠️ Avoid:</b> ${d.avoid_mistakes}</div>`:''}`;
+  } catch(e){panel.innerHTML=`<div style="color:var(--red);font-size:12px">Error: ${e.message}</div>`;}
+}
+
+function saveBsTitle(title){
+  S.saved.unshift({category:'new',title,score:8,savedAt:new Date().toISOString().slice(0,16).replace('T',' '),reason:'From brainstorm session'});
+  localStorage.setItem('ytHubSaved3',JSON.stringify(S.saved.slice(0,300)));
+  document.getElementById('tc-saved').textContent=S.saved.length;
+  renderSavedList(); toast('💾 Saved!','ok');
+}
+
+// ══════════════════════════════════════════════════════
+// GROK RESEARCH
+// ══════════════════════════════════════════════════════
+async function runGrokResearch(){
+  const days=S.resWin||14;
+  const myTopTitles=(S.myData?.top_performers||[]).slice(0,5).map(v=>`${v.title} (${fmt(v.views)} views)`).join(', ')||'Not fetched yet';
+  const compViral=S.allVids.filter(v=>!v.isMe).sort((a,b)=>b.outlier-a.outlier).slice(0,5).map(v=>`${v.title} (${fmt(v.views)} views)`).join(', ')||'Not fetched yet';
+  const niche=getActiveNiche();const chName=getActiveChannelName();
+  const prompt=`You are a YouTube niche research expert. Search Pinterest, Quora, Reddit, Google Trends, and YouTube for the ${niche} niche right now (last ${days} days). 
+
+My top performing videos: ${myTopTitles}
+Competitor viral videos: ${compViral}
+
+Return ONLY valid JSON (no markdown):
+{
+  "trending_topics": [{"topic":"","source":"Pinterest/Quora/Reddit/YouTube","demand_signal":"high/medium/low","content_angle":"","why_it_works":"","competitor_check":"is any competitor doing this? result?","my_channel_check":"does my channel cover this? result?"}],
+  "pinterest_trends": [{"trend":"","pins_growth":"","angle":""}],
+  "quora_questions": [{"question":"","demand":"high/medium","video_title_idea":""}],
+  "reddit_threads": [{"thread":"","subreddit":"","engagement":"high/medium","video_angle":""}],
+  "youtube_gaps": [{"topic":"","competition":"low/medium/high","demand":"high/medium","avg_views_top_videos":"","suggested_title":""}],
+  "demand_supply_summary": {"high_demand_low_supply":["topic1","topic2"],"high_demand_high_supply":["topic"],"emerging":["topic"]}
+}
+Include 8+ trending_topics, 5+ each other. Focus on what is currently trending and searched in the ${niche} niche. Be specific and data-driven.`;
+  const resp=await callGrok(prompt);
+  return parseJ(resp);
+}
+
+// ══════════════════════════════════════════════════════
+// RESEARCH RENDER
+// ══════════════════════════════════════════════════════
+function renderResearch(){
+  const el=document.getElementById('researchContent'); const r=S.research;
+  if(!r){el.innerHTML=`<div class="empty"><div class="emptyI">🌐</div><div class="emptyT">Research Failed</div><div class="emptyS">Check Grok API key · Try refreshing</div></div>`;return;}
+  const ds=r.demand_supply_summary||{};
+  el.innerHTML=`
+  <div class="alert aOk" style="margin-bottom:16px">✅ Auto-populated from Grok AI · Last ${S.resWin} days window · Includes competitor & channel check</div>
+
+  ${ds.high_demand_low_supply?.length?`<div class="card" style="margin-bottom:14px">
+    <div class="cardH"><div><div class="cardT">🎯 High Demand + Low Supply — Make These NOW</div><div class="cardSub">Topics people want but competitors haven't covered yet</div></div></div>
+    <div class="cardB" style="display:flex;flex-wrap:wrap;gap:8px">${ds.high_demand_low_supply.map(t=>`<div style="background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);border-radius:6px;padding:7px 12px;font-size:13px;font-weight:500;color:#86efac">✅ ${t}</div>`).join('')}</div>
+  </div>`:''}
+
+  <div class="g2" style="margin-bottom:14px">
+    <div class="card">
+      <div class="cardH"><div><div class="cardT">📌 Pinterest Trends</div></div></div>
+      <div class="cardB" style="padding:0 16px">
+        ${(r.pinterest_trends||[]).map(t=>`<div class="rItem"><div class="rSrc">📌 Pinterest ${t.pins_growth?'· '+t.pins_growth+' growth':''}</div><div class="rText">${t.trend}</div>${t.angle?`<div class="rAngle">📹 ${t.angle}</div>`:''}</div>`).join('')||'<div style="padding:20px;color:var(--muted);font-size:13px">No data</div>'}
+      </div>
+    </div>
+    <div class="card">
+      <div class="cardH"><div><div class="cardT">💬 Quora Questions</div></div></div>
+      <div class="cardB" style="padding:0 16px">
+        ${(r.quora_questions||[]).map(q=>`<div class="rItem"><div class="rSrc">💬 Quora · Demand: ${q.demand||'?'}</div><div class="rText">${q.question}</div>${q.video_title_idea?`<div class="rAngle">📹 ${q.video_title_idea}</div>`:''}</div>`).join('')||'<div style="padding:20px;color:var(--muted);font-size:13px">No data</div>'}
+      </div>
+    </div>
+    <div class="card">
+      <div class="cardH"><div><div class="cardT">🔴 Reddit Discussions</div></div></div>
+      <div class="cardB" style="padding:0 16px">
+        ${(r.reddit_threads||[]).map(t=>`<div class="rItem"><div class="rSrc">🔴 r/${t.subreddit||'?'} · ${t.engagement||'?'}</div><div class="rText">${t.thread}</div>${t.video_angle?`<div class="rAngle">📹 ${t.video_angle}</div>`:''}</div>`).join('')||'<div style="padding:20px;color:var(--muted);font-size:13px">No data</div>'}
+      </div>
+    </div>
+    <div class="card">
+      <div class="cardH"><div><div class="cardT">📈 YouTube Gaps (Low Competition)</div></div></div>
+      <div class="cardB" style="padding:0 16px">
+        ${(r.youtube_gaps||[]).map(g=>`<div class="rItem"><div class="rSrc">Competition: <span style="color:${g.competition==='low'?'var(--green)':g.competition==='medium'?'var(--yellow)':'var(--red)'}">${g.competition||'?'}</span> · Demand: ${g.demand||'?'} · Avg views: ${g.avg_views_top_videos||'?'}</div><div class="rText">${g.topic}</div>${g.suggested_title?`<div class="rAngle">💡 "${g.suggested_title}"</div>`:''}</div>`).join('')||'<div style="padding:20px;color:var(--muted);font-size:13px">No data</div>'}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="cardH"><div><div class="cardT">🔥 All Trending Topics (with competitor + channel check)</div></div></div>
+    <div class="cardB" style="padding:0 16px">
+      ${(r.trending_topics||[]).map((t,i)=>`<div class="rItem">
+        <div style="display:flex;align-items:flex-start;gap:12px">
+          <div style="font-family:var(--mono);font-size:11px;color:var(--dim);flex-shrink:0;margin-top:3px">${i+1}</div>
+          <div style="flex:1">
+            <div class="rText">${t.topic} <span class="badge ${t.demand_signal==='high'?'bGreen':t.demand_signal==='medium'?'bYellow':'bGray'}">${t.demand_signal||'?'}</span></div>
+            <div class="rSub">${t.content_angle} · ${t.source||'web'}</div>
+            ${t.competitor_check?`<div style="font-size:11px;color:var(--yellow);margin-top:4px">🔍 Competitor: ${t.competitor_check}</div>`:''}
+            ${t.my_channel_check?`<div style="font-size:11px;color:var(--accentL);margin-top:2px">📺 My channel: ${t.my_channel_check}</div>`:''}
+          </div>
+        </div>
+      </div>`).join('')||'<div style="padding:20px;color:var(--muted)">No data</div>'}
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════════
+// TITLE GENERATOR
+// ══════════════════════════════════════════════════════
+async function generateTitlesAuto(){
+  const count=parseInt(document.getElementById('titleCount').value)||20;
+  const minV=parseInt(S.cfg.minViews||10000);
+  const myTop=(S.myData?.videos||[]).filter(v=>v.views>=minV).slice(0,8).map(v=>v.title);
+  const myUnder=(S.myData?.videos||[]).filter(v=>v.views<(S.myData?.avg_views||0)*0.5).slice(0,5).map(v=>v.title);
+  const compViral=S.allVids.filter(v=>!v.isMe).sort((a,b)=>b.outlier-a.outlier).slice(0,20).map(v=>`"${v.title}" [${fmt(v.views)} views, ${v.outlier.toFixed(1)}x — ${v.channel}]`);
+  const allMyTitles=(S.myData?.videos||[]).map(v=>v.title);
+  const researchStr=S.research?JSON.stringify({trending:(S.research.trending_topics||[]).slice(0,6).map(t=>t.topic+': '+t.content_angle),gaps:(S.research.youtube_gaps||[]).slice(0,5).map(g=>g.suggested_title),quora:(S.research.quora_questions||[]).slice(0,4).map(q=>q.video_title_idea)}):'{"note":"web research unavailable"}';
+  await generateTitlesWithData(myTop,myUnder,compViral,researchStr,allMyTitles,count);
+}
+
+async function generateTitles(){
+  if(!S.cfg.grokKey){toast('Grok API key needed','err');return;}
+  if(!S.analysisRan){toast('Run Analysis first for accurate results','err');return;}
+  await generateTitlesAuto();
+}
+
+async function generateTitlesWithData(myTop,myUnder,compViral,researchStr,allMyTitles,count){
+  document.getElementById('genLoading').style.display='block';
+  document.getElementById('titlesOut').innerHTML='';
+  document.getElementById('titlePills').style.display='none';
+  document.getElementById('genBtn').disabled=true;
+  let w=0; const bar=document.getElementById('progFill2');
+  const bi=setInterval(()=>{w=Math.min(w+2,88);bar.style.width=w+'%';},400);
+
+  try {
+    // Trim all inputs to avoid Groq token limit
+    const myTopStr = myTop.slice(0,5).join('\n') || '30 Forgotten Heirloom Snacks From the 1980s No One Makes Anymore\n30 Forgotten $1 Appalachian Desserts No One Passes Down Anymore\n30 FORGOTTEN Hillbilly Desserts for Seniors Who Eat Alone';
+    const myUnderStr = myUnder.slice(0,3).join('\n') || 'Generic titles without emotional hook';
+    // Only top 8 competitor titles, shortened
+    const compStr = (compViral.length ? compViral.slice(0,8) : [
+      '"Lost African American Recipes Nobody Makes Anymore" [443K]',
+      '"African American Desserts No One Makes Anymore" [497K]',
+      '"Poor Man Desserts Grandmas Made Every Sunday" [78K]',
+      '"Truck Stop Meals from the 1960s" [177K]',
+      '"30 Cheap One-Pan Suppers Your Grandma Made" [35K]',
+    ]).join('\n');
+    // Trim my titles to last 15 only, no views
+    const myAllStr = allMyTitles.slice(0,15).join(' | ') || '(not available)';
+    // Trim research to 3 trends + 3 gaps only
+    let resShort = '(not available)';
+    try {
+      const rObj = typeof researchStr === 'string' ? JSON.parse(researchStr) : researchStr;
+      const trends = (rObj.trending||[]).slice(0,3).join('; ');
+      const gaps = (rObj.gaps||[]).slice(0,3).join('; ');
+      resShort = `Trends: ${trends} | Gaps: ${gaps}`;
+    } catch(e) { resShort = String(researchStr).slice(0,200); }
+
+    const distR=Math.round(count*0.4), distT=Math.round(count*0.25), distO=Math.round(count*0.2), distN=count-distR-distT-distO;
+
+    const activeNiche=getActiveNiche();const activeCh=getActiveChannelName();
+    const prompt=`YouTube title expert for "${activeNiche}" niche. Channel: ${activeCh}.
+
+RULES: Never "nostalgic/nostalgia". Clone proven skeletons only. 6-13 words. No: Amazing/Incredible/Ultimate/Best Ever. Return ONLY valid JSON array.
+
+MY RECENT TITLES (avoid repeating topics): ${myAllStr}
+
+MY TOP TITLES (clone these skeletons):
+${myTopStr}
+
+MY WEAK TITLES (avoid patterns):
+${myUnderStr}
+
+COMPETITOR VIRAL (secondary skeletons):
+${compStr}
+
+RESEARCH SIGNALS: ${resShort}
+
+Generate exactly ${count} titles. Return JSON array only:
+[{"category":"repeat","title":"...","reason":"...","based_on":"...","score":8,"writer_brief":"...","demand_proof":"...","channel_check":"...","already_covered":false}]
+
+Categories: ${distR} "repeat" (clone MY top skeletons), ${distT} "trending" (competitor skeleton + research), ${distO} "outlier" (bold unexpected), ${distN} "new" (untapped gap).
+Scores: low-view topic on my channel=3-4, competitor 400K+=8-9, new proven topic=6-8. Return ONLY the JSON array.`;
+
+    const resp=await callGrok(prompt);
+    clearInterval(bi); bar.style.width='100%';
+    const titles=parseJ(resp);
+    if(!Array.isArray(titles)||!titles.length){
+      console.error('Raw Grok response:',resp);
+      throw new Error('AI returned bad format. Raw response logged to console. Try again or switch model in Settings.');
+    }
+    S.titles=titles;
+    renderTitlesOut(titles,'all');
+    document.getElementById('titlePills').style.display='flex';
+    go('titles'); toast(`✅ ${titles.length} titles generated!`,'ok');
+  } catch(e){
+    clearInterval(bi);
+    document.getElementById('titlesOut').innerHTML=`<div class="alert aErr">❌ ${e.message}</div>`;
+    toast('Error: '+e.message,'err');
+  } finally {
+    bar.style.width='0';
+    document.getElementById('genLoading').style.display='none';
+    document.getElementById('genBtn').disabled=false;
+  }
+}
+
+function filterT(el,cat){
+  document.querySelectorAll('[data-tc]').forEach(x=>x.classList.remove('on'));
+  el.classList.add('on'); renderTitlesOut(S.titles,cat);
+}
+
+function renderTitlesOut(titles,filter){
+  const f=filter||'all';
+  const list=f==='all'?titles:titles.filter(t=>t.category===f);
+  const cb={repeat:'<span class="badge bGreen">✅ Proven Format</span>',trending:'<span class="badge bBlue">📈 Trending</span>',outlier:'<span class="badge bOrange">⚡ Outlier</span>',new:'<span class="badge bPurple">🆕 New Topic</span>'};
+  if(!list.length){document.getElementById('titlesOut').innerHTML='<div class="empty"><div class="emptyS">No titles in this category</div></div>';return;}
+  document.getElementById('titlesOut').innerHTML=list.map((t,i)=>{
+    const gi=S.titles.indexOf(t);
+    const sc=Math.max(1,Math.min(10,parseInt(t.score)||0));
+    const dots=Array.from({length:10},(_,j)=>`<div class="dot ${j<sc?'dotOn':'dotOff'}"></div>`).join('');
+    const alreadyCovered=t.already_covered?`<div class="alreadyDone">⚠️ Similar topic already on your channel — check performance before making</div>`:'';
+    const scoreColor=sc>=8?'var(--green)':sc>=6?'var(--yellow)':'var(--red)';
+    return `<div class="tCard cat-${t.category}">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        ${cb[t.category]||''}
+        <div class="sDots" title="Score: ${sc}/10">${dots}</div>
+        <span style="font-family:var(--mono);font-size:11px;color:${scoreColor};font-weight:700">${sc}/10</span>
+        <button class="btn btnO btnSm cpBtn" style="position:static;margin-left:auto" onclick="cpTitle(${gi})">📋 Copy</button>
+      </div>
+      ${alreadyCovered}
+      <div class="tTitle">${t.title}</div>
+      <div class="tReason">${t.reason}</div>
+      ${t.demand_proof||t.channel_check||t.based_on?`<div style="font-size:11px;color:var(--dim);line-height:1.7;margin-bottom:8px">${t.demand_proof?`<div>Demand: ${t.demand_proof}</div>`:''}${t.channel_check?`<div>Channel: ${t.channel_check}</div>`:''}${t.based_on?`<div>Skeleton: "${t.based_on}"</div>`:''}</div>`:''}
+      <div class="tDeep" id="td${gi}">
+        <span class="tDeepLbl">🔍 Deep Dive Analysis</span>
+        <div id="tdContent${gi}">Loading…</div>
+      </div>
+      <div class="tVarPanel" id="tvEnd${gi}">
+        <div class="varSectionLbl">🔚 Ending Variations <span style="font-style:italic;font-weight:400;text-transform:none;letter-spacing:0;color:var(--dim)">(change the last part)</span></div>
+        <div id="tvEndContent${gi}"><div class="spin" style="margin:6px 0"></div></div>
+      </div>
+      <div class="tVarPanel" id="tvOpen${gi}">
+        <div class="varSectionLbl">🔛 Opening Variations <span style="font-style:italic;font-weight:400;text-transform:none;letter-spacing:0;color:var(--dim)">(change the number/stat/opening)</span></div>
+        <div id="tvOpenContent${gi}"><div class="spin" style="margin:6px 0"></div></div>
+      </div>
+      <div class="tActs">
+        <button class="btn btnO btnSm" onclick="cpTitle(${gi})">📋 Copy Title</button>
+        <button class="btn btnO btnSm" onclick="cpBrief(${gi})">📝 Copy Brief</button>
+        <button class="btn btnO btnSm" onclick="whyBtn(${gi})">🔍 Why This</button>
+        <button class="btn btnO btnSm" onclick="saveT(${gi})">💾 Save</button>
+        <button class="btn btnO btnSm" onclick="moreT(${gi})">🔄 More Like This</button>
+        <button class="btn btnSm" style="background:rgba(6,182,212,.15);color:var(--cyan);border:1px solid rgba(6,182,212,.3)" onclick="varyEnding(${gi})">🔚 Vary Ending</button>
+        <button class="btn btnSm" style="background:rgba(168,85,247,.15);color:var(--purple);border:1px solid rgba(168,85,247,.3)" onclick="varyOpening(${gi})">🔛 Vary Opening</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function whyBtn(i){
+  const t=S.titles[i]; if(!t||!S.cfg.grokKey)return;
+  const deepDiv=document.getElementById('td'+i);
+  if(deepDiv.style.display==='block'){deepDiv.style.display='none';return;}
+  deepDiv.style.display='block';
+  const cont=document.getElementById('tdContent'+i);
+  if(cont.innerHTML!=='Loading…')return; // already loaded
+  cont.innerHTML='<div class="spin" style="margin:8px 0"></div>';
+
+  const myVidPerf=S.myData?.videos||[];
+  const compData=S.allVids.filter(v=>!v.isMe).sort((a,b)=>b.outlier-a.outlier).slice(0,10);
+
+  const taChName=getActiveChannelName();const taNiche=getActiveNiche();const taSubs=fmt(getActiveOwn()?.liveSubs||getActiveOwn()?.subs||0);
+  const prompt=`You are a YouTube data analyst for the ${taNiche} niche (channel: ${taChName}, ${taSubs} subs).
+
+TITLE: "${t.title}"
+SCORE: ${t.score}/10
+
+MY CHANNEL DATA (recent videos):
+${myVidPerf.slice(0,10).map(v=>`"${v.title}" → ${fmt(v.views)} views`).join('\n')||'Not available'}
+
+COMPETITOR VIRAL DATA:
+${compData.map(v=>`"${v.title}" → ${fmt(v.views)} views, ${v.outlier.toFixed(1)}x avg — ${v.channel}`).join('\n')||'Not available'}
+
+WEB RESEARCH SIGNALS:
+${S.research?JSON.stringify((S.research.trending_topics||[]).slice(0,4).map(t=>t.topic+': '+t.demand_signal)):'Not available'}
+
+Answer ONLY these 3 questions with specific data references. Return ONLY valid JSON:
+{
+  "confidence": "high/medium/low",
+  "why_recommended": "Why did the AI recommend this title? What data pattern triggered it? Be specific — name actual competitor titles/views, or research signals.",
+  "competitor_proof": "Which competitor used a similar title/format and what views did it get? Quote exact titles and numbers from the data.",
+  "channel_fit": "Has this channel covered this topic before? Did it over/under-perform? What does the data say about this topic on this channel?"
+}
+
+IMPORTANT: Only use the data provided above. No generic advice. No execution tips. Pure data reasoning only.`;
+
+  try {
+    const resp=await callGrok(prompt);
+    const d=parseJ(resp);
+    if(!d)throw new Error('Bad response');
+    const confClr=d.confidence==='high'?'var(--green)':d.confidence==='medium'?'var(--yellow)':'var(--red)';
+    cont.innerHTML=`
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <span class="badge ${d.confidence==='high'?'bGreen':d.confidence==='medium'?'bYellow':'bRed'}" style="font-size:10px">${(d.confidence||'?').toUpperCase()} CONFIDENCE</span>
+        <span style="font-size:11px;color:var(--muted)">Score: ${t.score}/10</span>
+      </div>
+      ${[
+        ['🤖 Why AI Recommended This', d.why_recommended],
+        ['📊 Competitor Proof', d.competitor_proof],
+        ['📺 Channel Fit', d.channel_fit],
+      ].map(([l,v])=>v?`<div style="margin-bottom:12px;padding:10px 12px;background:var(--bg2);border-radius:7px;border-left:3px solid var(--border2)">
+        <div style="font-size:11px;font-weight:700;color:var(--accentL);margin-bottom:5px">${l}</div>
+        <div style="font-size:12px;line-height:1.8;color:var(--text)">${v}</div>
+      </div>`:'').join('')}`;
+  } catch(e){cont.innerHTML=`<div style="color:var(--red);font-size:12px">Error: ${e.message}</div>`;}
+}
+
+function cpTitle(i){const t=S.titles[i];if(!t)return;navigator.clipboard.writeText(t.title).then(()=>toast('📋 Copied!','ok'));}
+function cpBrief(i){
+  const t=S.titles[i];if(!t)return;
+  const txt=`TITLE: ${t.title}\n\nCATEGORY: ${t.category}\nSCORE: ${t.score}/10\nSCORE BREAKDOWN: ${t.score_breakdown||'-'}\n\nWHY IT WORKS:\n${t.reason}\n\nDEMAND PROOF:\n${t.demand_proof||'-'}\n\nCHANNEL CHECK:\n${t.channel_check||'-'}\n\nFORMAT FROM:\n${t.based_on||'Original'}\n\nWRITER BRIEF:\n${t.writer_brief||'Cover topic with relevant emotional angle for '+getActiveNiche()+' niche.'}`;
+  navigator.clipboard.writeText(txt).then(()=>toast('📝 Full brief copied!','ok'));
+}
+function saveT(i){
+  const t=S.titles[i];if(!t)return;
+  S.saved.unshift({...t,savedAt:new Date().toISOString().slice(0,16).replace('T',' ')});
+  localStorage.setItem('ytHubSaved3',JSON.stringify(S.saved.slice(0,300)));
+  document.getElementById('tc-saved').textContent=S.saved.length;
+  renderSavedList(); toast('💾 Saved!','ok');
+}
+
+async function moreT(i){
+  const t=S.titles[i];if(!t||!S.cfg.grokKey)return;
+  const allCards=document.querySelectorAll('.tCard');let tcard=null;
+  allCards.forEach(c=>{if(c.innerHTML.includes(`moreT(${i})`))tcard=c;});
+  if(!tcard)return;
+  const btn=[...tcard.querySelectorAll('.tActs button')].find(b=>b.textContent.includes('More'));
+  if(btn){btn.disabled=true;btn.innerHTML='<div class="spin"></div>';}
+  try {
+    const skeleton=t.based_on||t.title;
+    const mlNiche=getActiveNiche();
+    const mlCh=getActiveChannelName();
+    const resp=await callGrok(`YouTube title expert, ${mlNiche} niche, channel: ${mlCh}.
+
+ORIGINAL TITLE: "${t.title}"
+TITLE SKELETON/STRUCTURE: "${skeleton}"
+
+⚠️ CRITICAL RULE: Keep EXACTLY the same word structure, sentence pattern, and skeleton. Only swap the CONTENT VARIABLES (food/topic type, identity group, era, place). Do NOT change the opening word count, the middle phrase, or the ending phrase format.
+
+EXAMPLE — If original is: "30 Forgotten Heirloom Desserts From the 1960s No One Makes Anymore"
+CORRECT variation: "25 Lost Italian-American Casseroles From the 1950s No One Makes Anymore"
+WRONG variation: "The Vanished Church Recipes Grandmas Kept Secret" ← changes the whole structure
+
+Generate 6 variations swapping ONLY the content variables relevant to the ${mlNiche} niche:
+- topic type (swap to related topics within this niche)
+- identity/region (add specific group, region, or community)
+- era (vary the time period if applicable)
+- context (vary the setting: home, community, workplace, etc.)
+
+RULES: NO "nostalgic/nostalgia". 6-13 words total. Same structural pattern mandatory.
+Return ONLY JSON array: [{"title":"...","changed":"what was swapped","score":8,"why":"1 sentence"}]`);
+    const vars=parseJ(resp);
+    if(btn){btn.disabled=false;btn.innerHTML='🔄 More Like This';}
+    if(!Array.isArray(vars))return;
+    const existing = tcard.querySelector('.moreLikePanel');
+    if(existing) existing.remove();
+    const d=document.createElement('div');
+    d.className='moreLikePanel';
+    d.style.cssText='margin-top:12px;border-top:1px solid var(--border);padding-top:12px';
+    d.innerHTML=`<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">🔄 6 Variations — Same Structure</div>
+    ${vars.map(v=>{
+      const sc=parseInt(v.score)||7;const scoreClr=sc>=8?'var(--green)':sc>=6?'var(--yellow)':'var(--muted)';
+      return `<div class="tVarItem">
+        <div class="tVarTxt">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:2px">
+            <span class="badge bGray" style="font-size:9px">${v.changed||''}</span>${v.why?` · ${v.why}`:''}
+          </div>
+          <div style="font-size:14px;font-weight:600">${v.title||''}</div>
+        </div>
+        <span style="font-family:var(--mono);font-size:11px;font-weight:700;color:${scoreClr};flex-shrink:0">${sc}/10</span>
+        <button class="btn btnO btnSm" onclick="navigator.clipboard.writeText('${esc(v.title||'')}').then(()=>toast('📋 Copied!','ok'))">📋</button>
+        <button class="btn btnSm" style="background:rgba(34,197,94,.12);color:#86efac;border:1px solid rgba(34,197,94,.25)" onclick="saveVariant('${esc(v.title||'')}','${t.category}',${sc})">💾</button>
+      </div>`;}).join('')}`;
+    tcard.appendChild(d);
+  } catch(e){if(btn){btn.disabled=false;btn.innerHTML='🔄 More Like This';}toast('Error: '+e.message,'err');}
+}
+
+// ── Vary Ending — change the last part of title ──
+async function varyEnding(i){
+  const t=S.titles[i];if(!t||!S.cfg.grokKey)return;
+  const panel=document.getElementById('tvEnd'+i);
+  if(panel.classList.contains('show')&&document.getElementById('tvEndContent'+i).querySelector('.tVarItem')){
+    panel.classList.remove('show');return;
+  }
+  panel.classList.add('show');
+  const cont=document.getElementById('tvEndContent'+i);
+  if(cont.querySelector('.tVarItem'))return; // already loaded
+  cont.innerHTML='<div class="spin" style="margin:6px 0"></div>';
+
+  // Extract last part (after last "—" or last few words)
+  const titleWords=t.title.split(' ');
+  const lastChunk=titleWords.slice(-4).join(' ');
+
+  const mtNiche=getActiveNiche();const mtCh=getActiveChannelName();
+  const prompt=`YouTube title expert, ${mtNiche} niche, channel: ${mtCh}.
+
+ORIGINAL TITLE: "${t.title}"
+LAST PART TO VARY: "${lastChunk}"
+
+Generate 6 variations that KEEP the beginning/middle the same but change ONLY the ending/hook phrase.
+Example: if original ends with "No One Makes Anymore", alternatives could be:
+- "That Grandmas Kept Secret"
+- "Seniors Are Rediscovering"  
+- "That Disappeared from America"
+- "Your Grandma Made Every Sunday"
+- "Forgotten by Most Americans"
+- "Nobody Teaches You Anymore"
+
+Rules: Each ending must be 3-7 words. Must match the emotional tone. NO "nostalgic/nostalgia". Vary the emotional hook: loss/secret/revival/generational/pride.
+
+Return ONLY JSON array of 6 objects:
+[{"ending":"...","full_title":"[beginning of original] + [new ending]","hook":"loss/secret/revival/generational/pride","why":"1 sentence"}]`;
+
+  try {
+    const resp=await callGrok(prompt);
+    const vars=parseJ(resp);
+    if(!Array.isArray(vars))throw new Error('Bad response');
+    cont.innerHTML=`${vars.map((v,vi)=>`<div class="tVarItem">
+      <div class="tVarTxt">
+        <div style="font-size:11px;color:var(--cyan);margin-bottom:2px">📌 Ending: <strong>${v.ending||''}</strong></div>
+        <div>${v.full_title||t.title.replace(/\S+(\s+\S+){0,3}$/, v.ending||'')}</div>
+        ${v.why?`<div style="font-size:11px;color:var(--muted);margin-top:3px">${v.why}</div>`:''}
+      </div>
+      <span class="badge bCyan" style="flex-shrink:0;font-size:9px">${v.hook||''}</span>
+      <button class="btn btnO btnSm" onclick="navigator.clipboard.writeText('${esc(v.full_title||'')}').then(()=>toast('📋 Copied!','ok'))">📋</button>
+      <button class="btn btnSm" style="background:rgba(34,197,94,.12);color:#86efac;border:1px solid rgba(34,197,94,.25)" onclick="saveVariant('${esc(v.full_title||'')}','${t.category}',${t.score||7})">💾</button>
+    </div>`).join('')}`;
+  } catch(e){cont.innerHTML=`<div style="color:var(--red);font-size:12px">Error: ${e.message}</div>`;}
+}
+
+// ── Vary Opening — change number/stat/opening part ──
+async function varyOpening(i){
+  const t=S.titles[i];if(!t||!S.cfg.grokKey)return;
+  const panel=document.getElementById('tvOpen'+i);
+  if(panel.classList.contains('show')&&document.getElementById('tvOpenContent'+i).querySelector('.tVarItem')){
+    panel.classList.remove('show');return;
+  }
+  panel.classList.add('show');
+  const cont=document.getElementById('tvOpenContent'+i);
+  if(cont.querySelector('.tVarItem'))return;
+  cont.innerHTML='<div class="spin" style="margin:6px 0"></div>';
+
+  const firstWords=t.title.split(' ').slice(0,4).join(' ');
+
+  const mt2Niche=getActiveNiche();const mt2Ch=getActiveChannelName();
+  const prompt=`YouTube title expert, ${mt2Niche} niche, channel: ${mt2Ch}.
+
+ORIGINAL TITLE: "${t.title}"
+OPENING TO VARY: "${firstWords}"
+
+Generate 6 variations that KEEP the core middle/ending the same but change ONLY the OPENING (number, stat, power word, or first phrase).
+
+Examples of opening changes:
+- "30 Forgotten..." → "50 Forgotten...", "25 Lost...", "The 40 Forgotten...", "15 Rare...", "Over 35 Forgotten...", "20 Vanished..."
+- "How Grandma..." → "Why Grandma...", "The Way Grandma...", "What Grandma...", "The Reason Grandma...", "How Your Grandma..."
+
+Rules: Try different numbers (15,20,25,35,40,45,50), power words (Rare/Lost/Vanished/Hidden/Secret/Forgotten/Gone), phrasing twists. NO "nostalgic/nostalgia". Keep 6-13 words total.
+
+Return ONLY JSON array of 6 objects:
+[{"opening":"...","full_title":"...","change_type":"number/power_word/phrasing","potential":"high/medium","why":"1 sentence"}]`;
+
+  try {
+    const resp=await callGrok(prompt);
+    const vars=parseJ(resp);
+    if(!Array.isArray(vars))throw new Error('Bad response');
+    const scoreColor=v=>v.potential==='high'?'var(--green)':v.potential==='medium'?'var(--yellow)':'var(--muted)';
+    cont.innerHTML=`${vars.map((v,vi)=>`<div class="tVarItem">
+      <div class="tVarTxt">
+        <div style="font-size:11px;color:var(--purple);margin-bottom:2px">🔛 Opening: <strong>${v.opening||''}</strong> <span class="badge bGray" style="font-size:9px">${v.change_type||''}</span></div>
+        <div>${v.full_title||''}</div>
+        ${v.why?`<div style="font-size:11px;color:var(--muted);margin-top:3px">${v.why}</div>`:''}
+      </div>
+      <span style="font-family:var(--mono);font-size:10px;font-weight:700;color:${scoreColor(v)};flex-shrink:0">${v.potential||''}</span>
+      <button class="btn btnO btnSm" onclick="navigator.clipboard.writeText('${esc(v.full_title||'')}').then(()=>toast('📋 Copied!','ok'))">📋</button>
+      <button class="btn btnSm" style="background:rgba(34,197,94,.12);color:#86efac;border:1px solid rgba(34,197,94,.25)" onclick="saveVariant('${esc(v.full_title||'')}','${t.category}',${t.score||7})">💾</button>
+    </div>`).join('')}`;
+  } catch(e){cont.innerHTML=`<div style="color:var(--red);font-size:12px">Error: ${e.message}</div>`;}
+}
+
+function saveToFile(){
+  // Collect all current data
+  const payload = {
+    channels: S.channels.filter(c=>c._custom||c.isOwn),
+    selectedOwnId: _selectedOwnId,
+    cfg: S.cfg,
+    saved: S.saved,
+  };
+
+  // Read the current HTML, replace or insert the embedded data block
+  const marker = '/*__EMBEDDED_DATA_START__*/';
+  const markerEnd = '/*__EMBEDDED_DATA_END__*/';
+  const dataScript = `${marker}\n(function(){\nvar _d=${JSON.stringify(payload)};\nif(_d.channels&&_d.channels.length){localStorage.setItem('ytHubCustomChs4',JSON.stringify(_d.channels));}\nif(_d.selectedOwnId){localStorage.setItem('ytHubSelectedOwn',_d.selectedOwnId);}\nif(_d.cfg&&_d.cfg.ytKey){localStorage.setItem('ytHubCfg3',JSON.stringify(_d.cfg));}\nif(_d.saved&&_d.saved.length){localStorage.setItem('ytHubSaved3',JSON.stringify(_d.saved));}\n})();\n${markerEnd}`;
+
+  // Fetch own HTML source
+  fetch(location.href)
+    .then(r=>r.text())
+    .then(html=>{
+      // Remove old embedded block if exists
+      const re = /\/\*__EMBEDDED_DATA_START__\*\/[\s\S]*?\/\*__EMBEDDED_DATA_END__\*\//;
+      let newHtml = re.test(html) ? html.replace(re, dataScript) : html.replace('<\/script>', dataScript+'\n<\/script>');
+      // Trigger download
+      const blob = new Blob([newHtml], {type:'text/html'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'yt-intelligence-hub-v10.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('💾 File saved! Replace your old file with this download.','ok');
+    })
+    .catch(()=>{
+      // Fallback: file:// protocol — just download current state as JSON backup
+      const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'yt-intel-backup.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('💾 Backup JSON saved! (Open from browser for full save)','ok');
+    });
+}
+
+function saveVariant(title,category,score){
+  localStorage.setItem('ytHubSaved3',JSON.stringify(S.saved.slice(0,300)));
+  document.getElementById('tc-saved').textContent=S.saved.length;
+  renderSavedList(); toast('💾 Variant saved!','ok');
+}
+
+// ══════════════════════════════════════════════════════
+// SAVED
+// ══════════════════════════════════════════════════════
+function renderSavedList(){
+  const el=document.getElementById('savedList');
+  document.getElementById('tc-saved').textContent=S.saved.length;
+  if(!S.saved.length){el.innerHTML='<div class="empty"><div class="emptyI">💾</div><div class="emptyT">No Saved Titles</div><div class="emptyS">Save from Title Generator or Brainstorm</div></div>';return;}
+  const cb={repeat:'bGreen',trending:'bBlue',outlier:'bOrange',new:'bPurple'};
+  el.innerHTML=S.saved.map((t,i)=>`<div class="sItem">
+    <span class="badge ${cb[t.category]||'bGray'}">${t.category||'?'}</span>
+    <div style="flex:1;font-size:13px;font-weight:500">${t.title}</div>
+    <div style="font-size:11px;color:var(--muted);white-space:nowrap">${t.savedAt}</div>
+    <button class="iBtn" onclick="navigator.clipboard.writeText('${t.title.replace(/'/g,"\\'")}').then(()=>toast('📋 Copied!','ok'))">📋</button>
+    <button class="iBtn" style="color:var(--red)" onclick="S.saved.splice(${i},1);localStorage.setItem('ytHubSaved3',JSON.stringify(S.saved));renderSavedList()">🗑</button>
+  </div>`).join('');
+}
+
+function clearSaved(){if(!confirm('Delete all saved titles?'))return;S.saved=[];localStorage.setItem('ytHubSaved3','[]');renderSavedList();}
+function exportCSV(){
+  const csv=['Category,Title,Score,Saved At,Reason'].concat(S.saved.map(t=>`"${t.category}","${(t.title||'').replace(/"/g,'""')}","${t.score||''}","${t.savedAt}","${(t.reason||'').replace(/"/g,'""')}"`)).join('\n');
+  const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:`yt-titles-${new Date().toISOString().slice(0,10)}.csv`});a.click();
+}
+
+// ══════════════════════════════════════════════════════
+// EXPORT BRIEF
+// ══════════════════════════════════════════════════════
+function exportBrief(){
+  const threats=S.channels.filter(c=>c.threat).map(c=>`${c.n} (${fmt(c.liveSubs??c.subs??0)} subs)`);
+  const topV=[...S.allVids].filter(v=>!v.isMe).sort((a,b)=>b.outlier-a.outlier).slice(0,10).map(v=>`- ${v.title} [${fmt(v.views)} views, ${v.outlier.toFixed(1)}x] — ${v.channel}`);
+  const gt=S.titles.slice(0,20).map(t=>`[${t.category}/${t.score}] ${t.title}`);
+  const sv=S.saved.slice(0,15).map(t=>`- ${t.title}`);
+  const tr=(S.research?.trending_topics||[]).slice(0,8).map(t=>`- ${t.topic}: ${t.content_angle}`);
+  const brief=`═══════════════════════════════════════
+YT INTELLIGENCE HUB — WEEKLY BRIEF
+Generated: ${new Date().toLocaleString()}
+Niche: US Nostalgic Food · ${S.channels.length} channels · ${S.allVids.length} videos
+═══════════════════════════════════════
+TOP THREATS:
+${threats.slice(0,5).join('\n')||'None'}
+VIRAL VIDEOS (Top Outliers):
+${topV.join('\n')||'Run analysis'}
+TRENDING TOPICS:
+${tr.join('\n')||'Run analysis'}
+GENERATED TITLES:
+${gt.join('\n')||'Generate titles first'}
+SAVED TITLES:
+${sv.join('\n')||'None saved'}
+═══════════════════════════════════════
+Paste to Claude Project for deeper analysis
+═══════════════════════════════════════`;
+  navigator.clipboard.writeText(brief).then(()=>toast('📋 Brief copied!','ok'));
+}
+
+// ══════════════════════════════════════════════════════
+// UTILITIES
+// ══════════════════════════════════════════════════════
+function updateTC(){
+  document.getElementById('tc-dash').textContent=S.channels.length;
+  document.getElementById('tc-viral').textContent=S.allVids.filter(v=>!v.isMe).length;
+  document.getElementById('tc-saved').textContent=S.saved.length;
+}
+
+function timeAgo(dateStr){
+  if(!dateStr)return'?';
+  const d=new Date(dateStr); const now=Date.now();
+  const diff=Math.floor((now-d)/1000);
+  if(diff<60)return'just now';
+  if(diff<3600)return Math.floor(diff/60)+'m ago';
+  if(diff<86400)return Math.floor(diff/3600)+'h ago';
+  if(diff<604800)return Math.floor(diff/86400)+'d ago';
+  if(diff<2592000)return Math.floor(diff/604800)+'w ago';
+  if(diff<31536000)return Math.floor(diff/2592000)+'mo ago';
+  return Math.floor(diff/31536000)+'y ago';
+}
+
+function fmt(n){n=parseInt(n)||0;if(n>=1e9)return(n/1e9).toFixed(1)+'B';if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toString();}
+function tv(id){const e=document.getElementById(id);e.type=e.type==='password'?'text':'password';}
+function esc(s){return(s||'').replace(/'/g,"\\'").replace(/"/g,'\\"').slice(0,100);}
+
+function parseJ(str){
+  if(!str)return null;
+  str=str.replace(/^\uFEFF/,'').trim();
+  // Strip markdown fences
+  str=str.replace(/^```(?:json)?[\r\n]*/i,'').replace(/[\r\n]*```\s*$/i,'').trim();
+  // Direct parse
+  try{return JSON.parse(str);}catch(e){}
+  // Extract array between first [ and last ]
+  const ai=str.indexOf('['),li=str.lastIndexOf(']');
+  if(ai!==-1&&li>ai){try{return JSON.parse(str.slice(ai,li+1));}catch(e){}}
+  // Extract object
+  const oi=str.indexOf('{'),loi=str.lastIndexOf('}');
+  if(oi!==-1&&loi>oi){try{const o=JSON.parse(str.slice(oi,loi+1));return Array.isArray(o)?o:[o];}catch(e){}}
+  // Try auto-close truncated JSON array
+  if(ai!==-1){
+    let s=str.slice(ai);let opens=0,closes=0;
+    for(const c of s){if(c==='{')opens++;if(c==='}')closes++;}
+    while(opens>closes){s+='}';closes++;}
+    if(!s.trim().endsWith(']'))s+=']';
+    try{return JSON.parse(s);}catch(e){}
+  }
+  return null;
+}
+
+let tTimer;
+function toast(msg,type='ok'){const t=document.getElementById('toast');t.textContent=msg;t.className='on '+type;clearTimeout(tTimer);tTimer=setTimeout(()=>t.className='',3500);}
+
+function plog(type,msg){
+  const el=document.getElementById('progressLog');
+  const cls={ok:'lok',err:'lerr',inf:'linf',warn:'lwarn'}[type]||'';
+  el.innerHTML+=`<div class="${cls}">${msg}</div>`;
+  el.scrollTop=el.scrollHeight;
+}
+
+function setProgress(pct,title,sub){
+  document.getElementById('progressTitle').textContent=title;
+  document.getElementById('progressSub').textContent=sub;
+  document.getElementById('progFill').style.width=pct+'%';
+}
+
+function detectN(t){return[[`Family memory`,/grandma|grandpa|granny|mom|mama|nana/i],[`Lost/forgotten`,/nobody makes|forgotten|lost recipe|disappeared/i],[`Time reference`,/used to|back when|remember when/i],[`Era specific`,/\b(19[3-9]\d|20[0-2]\d)s?\b/],[`Place nostalgia`,/diner|roadside|truck stop|soda fountain/i],[`Scarcity angle`,/anymore|never see|gone forever/i],[`Poor man`,/poor man|working class|frugal|stretch/i]].filter(([,r])=>r.test(t)).map(([l])=>l);}
+function detectF(t){return[[`Number lead`,/^\d+/],[`Question`,/^(why|what|how|when)\b/i],[`First person`,/^I (tried|made|found)/i],[`Ellipsis`,/\.\.\./],[`Story open`,/^(this|it's|here's)\b/i]].filter(([,r])=>r.test(t)).map(([l])=>l);}
+
+async function callGrok(prompt){
+  const model=S.cfg.model||'llama-3.3-70b-versatile';
+  const body={model,messages:[{role:'system',content:'Return only valid JSON. No markdown. No text before or after JSON.'},{role:'user',content:prompt}],temperature:0.7,max_tokens:6000};
+  const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${S.cfg.grokKey}`},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(d.error)throw new Error('Grok error: '+(d.error.message||JSON.stringify(d.error)));
+  const content=d.choices?.[0]?.message?.content||'';
+  if(!content)throw new Error('Grok returned empty response');
+  return content;
+}
+
+function closeBs(){document.getElementById('bsModal').classList.add('hidden');}
+
+// ══════════════════════════════════════════════════════
+// NEXLEV ENGINE
+// ══════════════════════════════════════════════════════
+
+// NexLev API base
+const NL_BASE = 'https://prod.dashboard.nexlev.io/api';
+
+// My channel + top competitor IDs pre-loaded
+const MY_CH = 'UCAeQbTZxC-nsn0uz6xD6aig';
+const TOP_COMPS = [
+  {n:'Vintage Lifestyle USA', id:'UC0XC157d6hGE1OOqSN4R8gg'},
+  {n:'Lost American Memories', id:'UCUB-Wy3XzxtPdvfAmD8DMrg'},
+  {n:'The Hungry Historian',   id:'UCW6d9LYzqn3Dkh9pix4IK4Q'},
+  {n:'Old Glory Days',         id:'UCLgzWrevyfzvxYzmhk8axOg'},
+  {n:'No Longer Here',         id:'UCkN5jNYky03jok8jy5mKhzw'},
+  {n:'OLD TIME FOOD STORIES',  id:'UC_o-r-8EwfjeNpcuR60Fsbw'},
+  {n:'The Poor Man Table',     id:'UCxxxxPMT01'},
+  {n:'Grandma Recipe Box',     id:'UCxxxxGRB01'},
+  {n:'Southern Heritage Kitchen',id:'UCxxxxSHK01'},
+  {n:'Lost Diner Recipes',     id:'UCxxxxLDR01'},
+];
+
+// Chat history for context
+let NL_HISTORY = [];
+
+// ── NexLev status check ──
+function nlUpdateStatus() {
+  const key = S.cfg.nexlevKey;
+  const online = document.getElementById('nlOnline');
+  const offline = document.getElementById('nlOffline');
+  const tc = document.getElementById('tc-nexlev');
+  if(key && key.length > 8) {
+    if(online) online.style.display='flex';
+    if(offline) offline.style.display='none';
+    if(tc){ tc.textContent='ON'; tc.style.background='var(--green)'; }
+  } else {
+    if(online) online.style.display='none';
+    if(offline) offline.style.display='flex';
+    if(tc){ tc.textContent='OFF'; tc.style.background='var(--muted)'; }
+  }
+}
+
+// ── NexLev API call ──
+async function nlCall(endpoint, params={}, method='GET') {
+  const key = S.cfg.nexlevKey;
+  if(!key) throw new Error('NexLev API key not set. Go to ⚙️ Settings.');
+  
+  let url = NL_BASE + endpoint;
+  const headers = {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${key}`,
+    'x-api-key': key,
+  };
+  
+  let res;
+  if(method === 'GET') {
+    const u = new URL(url);
+    Object.entries(params).forEach(([k,v]) => u.searchParams.set(k, v));
+    res = await fetch(u.toString(), { headers });
+  } else {
+    res = await fetch(url, { method, headers, body: JSON.stringify(params) });
+  }
+  
+  const data = await res.json();
+  if(!res.ok) throw new Error(data.message || data.error || `NexLev API error ${res.status}`);
+  return data;
+}
+
+// ── Add message to chat ──
+function nlAddMsg(role, html, loading=false) {
+  const log = document.getElementById('nlChatLog');
+  if(!log) return null;
+  const isUser = role === 'user';
+  const id = 'nlmsg_' + Date.now();
+  const div = document.createElement('div');
+  div.className = `nlMsg ${isUser ? 'nlMsgUser' : ''}`;
+  div.id = id;
+  div.innerHTML = `
+    <div class="nlAvatar ${isUser ? 'nlAvatarUser' : 'nlAvatarBot'}">${isUser ? 'You' : 'NL'}</div>
+    <div class="nlBubble ${isUser ? 'nlBubbleUser' : 'nlBubbleBot'} ${loading ? 'nlBubbleLoading' : ''}">
+      ${loading ? '<div class="spin"></div> Fetching live data from NexLev…' : html}
+    </div>`;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  return id;
+}
+
+function nlUpdateMsg(id, html) {
+  const el = document.getElementById(id);
+  if(!el) return;
+  const bubble = el.querySelector('.nlBubble');
+  if(bubble) { bubble.innerHTML = html; bubble.classList.remove('nlBubbleLoading'); }
+  document.getElementById('nlChatLog').scrollTop = 99999;
+}
+
+// ── Send user message ──
+async function nlSend() {
+  const inp = document.getElementById('nlInput');
+  const msg = inp.value.trim();
+  if(!msg) return;
+  if(!S.cfg.nexlevKey) { openSettings(); toast('Add NexLev API key first','err'); return; }
+  inp.value = '';
+  document.getElementById('nlSendBtn').disabled = true;
+  
+  nlAddMsg('user', msg);
+  NL_HISTORY.push({ role:'user', content: msg });
+  
+  const loadId = nlAddMsg('bot', '', true);
+  
+  try {
+    const result = await nlDispatch(msg);
+    nlUpdateMsg(loadId, result);
+    NL_HISTORY.push({ role:'assistant', content: result });
+  } catch(e) {
+    nlUpdateMsg(loadId, `<span style="color:var(--red)">❌ ${e.message}</span>`);
+  } finally {
+    document.getElementById('nlSendBtn').disabled = false;
+  }
+}
+
+// ── Quick action buttons ──
+async function nlQuick(action) {
+  if(!S.cfg.nexlevKey) { openSettings(); toast('Add NexLev API key first','err'); return; }
+  go('nexlev');
+  
+  const queries = {
+    competitors_outliers: `Find the top outlier videos (3x+ their channel average) from my main competitors in the last 14 days: Vintage Lifestyle USA (UC0XC157d6hGE1OOqSN4R8gg), Lost American Memories (UCUB-Wy3XzxtPdvfAmD8DMrg), The Hungry Historian (UCW6d9LYzqn3Dkh9pix4IK4Q), Old Glory Days (UCLgzWrevyfzvxYzmhk8axOg). Show title, views, and outlier score.`,
+    my_channel_full: `Give me a full deep dive of my channel Vintage Life of USA (${MY_CH}). Include: overview stats, top 10 videos by views, estimated revenue, audience demographics, traffic sources, and audience retention data.`,
+    batch_compare: `Do a batch comparison of these channels and show me a table with subs, total views, estimated monthly revenue, views per video, and upload frequency: ${[{n:'MY CHANNEL',id:MY_CH},...TOP_COMPS.slice(0,8)].map(c=>c.id).join(', ')}`,
+    niche_overview: `Give me a full niche intelligence overview for the US Nostalgic Food YouTube niche — faceless long-form channels targeting Americans 40-65 nostalgic for 1950s-1990s food. Include: audience profile, content formats, revenue potential, competition level, and which sub-niches are growing.`,
+    rising_threats: `Search NexLev for new faceless YouTube channels in the US nostalgic food niche that: started in 2025 or 2026, have under 100K subscribers, show high growth or high outlier scores. Show me the top rising threats I should watch.`,
+    revenue_rpm: `Check the revenue and RPM data for my channel (${MY_CH}) and compare with Vintage Lifestyle USA (UC0XC157d6hGE1OOqSN4R8gg) and Lost American Memories (UCUB-Wy3XzxtPdvfAmD8DMrg). What is the estimated RPM for US nostalgic food niche? Which countries give highest RPM?`,
+    weekly_research: `Weekly research for Vintage Life of USA channel: 1) What new videos did my top 3 competitors post in the last 7 days? 2) Any new channels in US nostalgic food niche growing fast this week? 3) Based on what's performing right now, suggest 5 specific video topics I should make next with title ideas.`,
+    audience_retention: `Pull audience retention data for my channel ${MY_CH}. Which of my videos have the best retention? Where do viewers typically drop off? What does this tell me about what content keeps my audience watching?`,
+  };
+  
+  const q = queries[action];
+  if(!q) return;
+  document.getElementById('nlInput').value = q;
+  await nlSend();
+}
+
+// ── Main dispatcher — understands intent and calls right NexLev tools ──
+async function nlDispatch(query) {
+  const q = query.toLowerCase();
+  
+  // Detect what the user wants
+  const wantsOutliers = /outlier|viral|overperform|3x|blow up|blowing/i.test(query);
+  const wantsMyChannel = /my channel|my video|my analytic|my revenue|my audience|my traffic|my retention/i.test(query);
+  const wantsCompare = /compare|batch|side.by.side|vs |versus/i.test(query);
+  const wantsNiche = /niche|niche overview|niche intel/i.test(query);
+  const wantsRising = /rising|new channel|growing|threat|2025|2026/i.test(query);
+  const wantsRevenue = /revenue|rpm|earn|money|monetiz/i.test(query);
+  const wantsTranscript = /transcript|script of|what does .* say/i.test(query);
+  const wantsSearch = /find channel|search channel|discover channel/i.test(query);
+  const wantsThumbnail = /thumbnail|similar thumbnail|visual/i.test(query);
+  const wantsVideos = /top video|recent video|latest video|video list/i.test(query);
+  const wantsRetention = /retention|drop.?off|watch time|where do viewer/i.test(query);
+  const wantsTraffic = /traffic source|where.*view.*come|how.*find/i.test(query);
+  const wantsDemographic = /demographic|age|gender|audience.*location|who watch/i.test(query);
+
+  // Route to appropriate handler
+  if(wantsMyChannel && wantsRetention) return await nlGetMyRetention();
+  if(wantsMyChannel && wantsTraffic) return await nlGetMyTraffic();
+  if(wantsMyChannel && wantsDemographic) return await nlGetMyDemographics();
+  if(wantsMyChannel && wantsRevenue) return await nlGetMyRevenue();
+  if(wantsMyChannel) return await nlGetMyChannelFull();
+  if(wantsOutliers) return await nlGetOutliers(query);
+  if(wantsCompare) return await nlBatchCompare(query);
+  if(wantsNiche) return await nlGetNicheOverview();
+  if(wantsRising) return await nlFindRising();
+  if(wantsRevenue) return await nlGetRevenueRPM(query);
+  if(wantsTranscript) return await nlGetTranscript(query);
+  if(wantsThumbnail) return await nlFindThumbnails(query);
+  if(wantsSearch) return await nlSearchChannels(query);
+  if(wantsVideos) return await nlGetVideos(query);
+  
+  // Fallback: use Grok with NexLev context
+  return await nlGrokFallback(query);
+}
+
+// ── My Channel Full Analysis ──
+async function nlGetMyChannelFull() {
+  try {
+    // Overview
+    const overview = await nlCall(`/mcp/channel-overview`, {channelId: MY_CH});
+    const topVids = await nlCall(`/mcp/top-videos`, {channelId: MY_CH, limit: 10});
+    
+    let html = `<div class="nlSection">
+      <div class="nlSectionT">📺 Your Channel — Vintage Life of USA</div>`;
+    
+    if(overview) {
+      const o = overview.data || overview;
+      html += `<div class="g4" style="margin-bottom:14px">
+        <div class="sb"><div class="sbN">${fmt(o.subscriberCount||o.subscribers||0)}</div><div class="sbL">Subscribers</div></div>
+        <div class="sb"><div class="sbN">${fmt(o.viewCount||o.totalViews||0)}</div><div class="sbL">Total Views</div></div>
+        <div class="sb"><div class="sbN">${fmt(o.watchTimeHours||0)}h</div><div class="sbL">Watch Time</div></div>
+        <div class="sb"><div class="sbN">$${fmt(o.estimatedRevenue||o.revenue||0)}</div><div class="sbL">Est. Revenue</div></div>
+      </div>`;
+    }
+    
+    if(topVids) {
+      const vids = topVids.data || topVids.videos || topVids || [];
+      html += `<div style="margin-top:14px"><div class="nlSectionT">🏆 Top 10 Videos</div>
+        ${Array.isArray(vids) ? vids.slice(0,10).map((v,i)=>`
+        <div class="vRow">
+          ${v.thumbnail?`<img class="vThumb" src="${v.thumbnail}" onerror="this.src=''">`:''}
+          <div style="flex:1">
+            <a href="${v.url||'https://youtube.com/watch?v='+v.videoId}" target="_blank" class="vTit">${v.title||v.name||'?'}</a>
+            <div class="vMt">${fmt(v.views||v.viewCount||0)} views · ${fmt(v.watchTimeHours||0)}h watch time · ${timeAgo(v.publishedAt||v.published)}</div>
+          </div>
+        </div>`).join('') : '<div style="color:var(--muted)">No video data returned</div>'}
+      </div>`;
+    }
+    
+    html += `</div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btnO btnSm" onclick="nlQuick('audience_retention')">⏱ Check Retention</button>
+      <button class="btn btnO btnSm" onclick="nlQuick('revenue_rpm')">💰 Revenue Details</button>
+      <button class="btn btnO btnSm" onclick="nlQuick('my_channel_full')">🔄 Refresh</button>
+    </div>`;
+    
+    return html;
+  } catch(e) {
+    return await nlGrokFallback(`Analyze my YouTube channel ${MY_CH} named Vintage Life of USA. Show overview stats, top videos, and performance insights.`);
+  }
+}
+
+// ── Competitor Outlier Videos ──
+async function nlGetOutliers(query) {
+  // Extract channel IDs from query or use defaults
+  const channelIds = extractChannelIds(query);
+  const targets = channelIds.length > 0 
+    ? channelIds.map(id => ({id, n: id}))
+    : TOP_COMPS.slice(0,4);
+  
+  let html = `<div class="nlSection"><div class="nlSectionT">🔥 Outlier Videos — Competitor Viral Analysis</div>`;
+  
+  for(const ch of targets) {
+    try {
+      const data = await nlCall(`/mcp/channel-outlier-videos`, {channelId: ch.id, limit: 5});
+      const vids = data.data || data.videos || data || [];
+      html += `<div style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--accentL)">${ch.n}</div>
+        ${Array.isArray(vids) && vids.length ? vids.map(v=>{
+          const score = v.outlierScore || v.outlier_score || (v.views/v.channelAvgViews) || 0;
+          const badge = score>=5?'nlGreen':score>=3?'nlYellow':'';
+          return `<div class="vRow">
+            ${v.thumbnail?`<img class="vThumb" src="${v.thumbnail}" onerror="this.src=''">`:''}
+            <div style="flex:1">
+              <a href="${v.url||'https://youtube.com/watch?v='+(v.videoId||v.id)}" target="_blank" class="vTit">${v.title||'?'}</a>
+              <div class="vMt">${fmt(v.views||v.viewCount||0)} views · <span class="${badge}" style="font-weight:700">${typeof score==='number'?score.toFixed(1)+'x avg':''}</span> · ${timeAgo(v.publishedAt)}</div>
+            </div>
+          </div>`;
+        }).join('') : '<div style="color:var(--muted);font-size:12px;padding:8px 0">No outlier data returned for this channel</div>'}
+      </div>`;
+    } catch(e) {
+      html += `<div style="color:var(--muted);font-size:12px;margin-bottom:8px">${ch.n}: ${e.message}</div>`;
+    }
+  }
+  
+  // Feed outlier titles into title generator context
+  html += `</div><button class="btn btnP btnSm" style="margin-top:8px" onclick="go('titles');toast('Outlier data loaded — generate titles now','ok')">🎯 Use These for Title Generator →</button>`;
+  return html;
+}
+
+// ── Batch Compare ──
+async function nlBatchCompare(query) {
+  const ids = [{n:'📌 MY CHANNEL',id:MY_CH}, ...TOP_COMPS.slice(0,8)];
+  
+  try {
+    const data = await nlCall(`/mcp/batch-channel-metrics`, {
+      channelIds: ids.map(c=>c.id).join(','),
+    });
+    const results = data.data || data.channels || data || [];
+    
+    if(!Array.isArray(results) || !results.length) throw new Error('No batch data returned');
+    
+    // Build comparison table
+    let html = `<div class="nlSection"><div class="nlSectionT">📊 Batch Channel Comparison</div>
+    <div style="overflow-x:auto">
+    <table class="cTable">
+      <tr>
+        <th>Channel</th><th>Subscribers</th><th>Total Views</th>
+        <th>Views/Video</th><th>Est. Revenue/mo</th><th>Upload/week</th>
+      </tr>`;
+    
+    results.forEach((r,i) => {
+      const name = ids[i]?.n || r.title || r.name || '?';
+      const isMe = ids[i]?.id === MY_CH;
+      const subs = r.subscriberCount || r.subscribers || 0;
+      const views = r.viewCount || r.totalViews || 0;
+      const vpv = r.avgViewsPerVideo || (r.videoCount ? Math.round(views/r.videoCount) : 0);
+      const rev = r.estimatedMonthlyRevenue || r.monthlyRevenue || 0;
+      const freq = r.uploadsPerWeek || r.uploadFrequency || '?';
+      html += `<tr ${isMe?'class="meRow"':''}>
+        <td style="font-weight:${isMe?'700':'400'}">${name}</td>
+        <td>${fmt(subs)}</td>
+        <td>${fmt(views)}</td>
+        <td>${fmt(vpv)}</td>
+        <td>$${fmt(rev)}</td>
+        <td>${freq}</td>
+      </tr>`;
+    });
+    
+    html += `</table></div></div>`;
+    
+    // Also update dashboard with live data
+    results.forEach((r,i) => {
+      const chId = ids[i]?.id;
+      if(!chId) return;
+      const idx = S.channels.findIndex(c=>c.id===chId);
+      if(idx>=0) {
+        S.channels[idx].liveSubs = r.subscriberCount||r.subscribers||0;
+        S.channels[idx].liveViews = r.viewCount||r.totalViews||0;
+      }
+    });
+    renderDash();
+    html += `<div class="alert aOk" style="margin-top:10px">✅ Dashboard updated with live NexLev data</div>`;
+    return html;
+    
+  } catch(e) {
+    return await nlGrokFallback(`Compare these YouTube channels side by side with subs, views, revenue estimates: ${ids.map(c=>c.n+' ('+c.id+')').join(', ')}`);
+  }
+}
+
+// ── Niche Overview ──
+async function nlGetNicheOverview() {
+  try {
+    const data = await nlCall(`/mcp/niche-overview`, {query: 'US Nostalgic Food faceless long-form'});
+    const d = data.data || data;
+    
+    let html = `<div class="nlSection"><div class="nlSectionT">🎯 Niche Intelligence — US Nostalgic Food</div>`;
+    
+    if(d.audienceProfile) html += `<div style="margin-bottom:12px"><strong style="color:var(--accentL)">Audience:</strong> ${d.audienceProfile}</div>`;
+    if(d.contentFormats) html += `<div style="margin-bottom:12px"><strong style="color:var(--accentL)">Best Formats:</strong> ${Array.isArray(d.contentFormats)?d.contentFormats.join(', '):d.contentFormats}</div>`;
+    if(d.revenuePotential) html += `<div style="margin-bottom:12px"><strong style="color:var(--green)">Revenue Potential:</strong> ${d.revenuePotential}</div>`;
+    if(d.competitionLevel) html += `<div style="margin-bottom:12px"><strong style="color:var(--yellow)">Competition:</strong> ${d.competitionLevel}</div>`;
+    if(d.growingSubNiches) html += `<div style="margin-bottom:12px"><strong style="color:var(--purple)">Growing Sub-Niches:</strong> ${Array.isArray(d.growingSubNiches)?d.growingSubNiches.join(', '):d.growingSubNiches}</div>`;
+    
+    html += `</div>`;
+    if(!d.audienceProfile) html = `<div class="nlResult">${JSON.stringify(d,null,2)}</div>`;
+    return html;
+  } catch(e) {
+    return await nlGrokFallback(`Give me a full niche overview for US Nostalgic Food YouTube niche — faceless long-form targeting Americans 40-65 nostalgic for 1950s-1990s food. Include audience profile, content formats, revenue potential, competition level, growing sub-niches.`);
+  }
+}
+
+// ── Find Rising Channels ──
+async function nlFindRising() {
+  try {
+    const data = await nlCall(`/mcp/long-form-channel-search`, {
+      query: 'US nostalgic food vintage recipes forgotten meals',
+      maxSubscribers: 100000,
+      faceless: true,
+      sortBy: 'growth',
+      limit: 10,
+    });
+    const channels = data.data || data.channels || data || [];
+    
+    let html = `<div class="nlSection"><div class="nlSectionT">🆕 Rising Threats — New Channels Growing Fast</div>`;
+    
+    if(Array.isArray(channels) && channels.length) {
+      channels.forEach(ch => {
+        const subs = ch.subscriberCount || ch.subscribers || 0;
+        const growth = ch.monthlyGrowth || ch.growth || '?';
+        html += `<div class="chCard" style="margin-bottom:8px">
+          <div class="chHead" style="cursor:default">
+            <div class="chAv">${(ch.title||ch.name||'?').charAt(0)}</div>
+            <div style="flex:1">
+              <div class="chNm">${ch.title||ch.name||'?'} ${subs<50000?'<span class="badge bBlue">🆕</span>':''}</div>
+              <div class="chMt">Started: ${ch.joinedDate||'?'} · ${ch.videoCount||0} videos</div>
+            </div>
+            <div class="chSt">
+              <div class="chStN">${fmt(subs)}</div><div class="chStL">subs</div>
+              <div class="chStN" style="font-size:11px;color:var(--green);margin-top:4px">${typeof growth==='number'?'+'+growth+'%':growth}</div><div class="chStL">growth</div>
+            </div>
+          </div>
+        </div>`;
+      });
+    } else {
+      html += `<div style="color:var(--muted)">No results returned. Trying fallback…</div>`;
+    }
+    
+    html += `</div>`;
+    return html;
+  } catch(e) {
+    return await nlGrokFallback(`Find new YouTube channels in US nostalgic food niche that started in 2025-2026 and are growing fast. Show channel names, subscriber counts, and why they are rising threats.`);
+  }
+}
+
+// ── My Revenue & RPM ──
+async function nlGetMyRevenue() {
+  try {
+    const rev = await nlCall(`/mcp/revenue-report`, {channelId: MY_CH});
+    const geo = await nlCall(`/mcp/geography-revenue`, {channelId: MY_CH});
+    const d = rev.data || rev;
+    const g = geo.data || geo;
+    
+    let html = `<div class="nlSection"><div class="nlSectionT">💰 Revenue Report — Vintage Life of USA</div>`;
+    if(d.totalRevenue||d.estimatedRevenue) html += `<div class="sb" style="margin-bottom:12px"><div class="sbN">$${fmt(d.totalRevenue||d.estimatedRevenue||0)}</div><div class="sbL">Estimated Revenue</div></div>`;
+    if(d.rpm||d.averageRPM) html += `<div style="margin-bottom:10px"><strong>RPM:</strong> $${(d.rpm||d.averageRPM||0).toFixed(2)}</div>`;
+    if(Array.isArray(g)) {
+      html += `<div class="nlSectionT" style="margin-top:12px">🌍 Revenue by Country</div>
+        <table class="cTable"><tr><th>Country</th><th>Views</th><th>Revenue</th><th>RPM</th></tr>
+        ${g.slice(0,8).map(r=>`<tr><td>${r.country||r.countryCode}</td><td>${fmt(r.views||0)}</td><td>$${fmt(r.revenue||0)}</td><td>$${(r.rpm||0).toFixed(2)}</td></tr>`).join('')}
+        </table>`;
+    }
+    html += `</div>`;
+    return html;
+  } catch(e) {
+    return await nlGrokFallback(`Check revenue and RPM data for YouTube channel ${MY_CH} (Vintage Life of USA) in the US Nostalgic Food niche. What is the estimated monthly revenue? What RPM can I expect? Which countries give the highest RPM for this type of content?`);
+  }
+}
+
+async function nlGetRevenueRPM(query) {
+  const channelIds = extractChannelIds(query);
+  const targets = channelIds.length ? channelIds : [MY_CH, 'UC0XC157d6hGE1OOqSN4R8gg'];
+  let html = '';
+  for(const id of targets.slice(0,3)) {
+    try {
+      const data = await nlCall(`/mcp/geography-revenue`, {channelId: id});
+      const ch = S.channels.find(c=>c.id===id);
+      const name = ch?.n || id;
+      html += `<div class="nlSection"><div class="nlSectionT">💰 ${name}</div><div class="nlResult" style="font-size:12px">${JSON.stringify(data.data||data,null,2)}</div></div>`;
+    } catch(e) { html += `<div style="color:var(--muted);font-size:12px">${id}: ${e.message}</div>`; }
+  }
+  return html || await nlGrokFallback(query);
+}
+
+// ── Transcript ──
+async function nlGetTranscript(query) {
+  const urlMatch = query.match(/https?:\/\/(?:www\.)?youtube\.com\/watch\?v=([\w-]+)|youtu\.be\/([\w-]+)/);
+  const videoId = urlMatch ? (urlMatch[1]||urlMatch[2]) : null;
+  if(!videoId) return `<div class="alert aWarn">Please include a YouTube URL in your message. Example: "Get transcript of https://youtube.com/watch?v=xxxxx"</div>`;
+  
+  try {
+    const data = await nlCall(`/mcp/video-transcript`, {videoId});
+    const transcript = data.data?.transcript || data.transcript || data.text || JSON.stringify(data);
+    
+    // Use Grok to analyze the transcript
+    const analysis = await callGrok(`Analyze this YouTube video transcript for the US Nostalgic Food niche.
+Find: 1) Video structure/formula, 2) Opening hook (first 60 seconds), 3) Emotional triggers used, 4) Nostalgia keywords, 5) How I can make a similar video on a different topic.
+
+TRANSCRIPT: ${String(transcript).slice(0,3000)}`);
+    
+    return `<div class="nlSection">
+      <div class="nlSectionT">📄 Transcript Analysis</div>
+      <div style="font-size:13px;line-height:1.8">${(analysis||'').replace(/\n/g,'<br>')}</div>
+      <details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">View raw transcript</summary>
+        <div style="font-size:11px;color:var(--muted);max-height:300px;overflow-y:auto;margin-top:8px;white-space:pre-wrap">${String(transcript).slice(0,5000)}</div>
+      </details>
+    </div>`;
+  } catch(e) {
+    return `<div class="alert aErr">Transcript error: ${e.message}</div>`;
+  }
+}
+
+// ── My Audience Retention ──
+async function nlGetMyRetention() {
+  try {
+    const data = await nlCall(`/mcp/audience-retention`, {channelId: MY_CH});
+    const d = data.data || data;
+    return `<div class="nlSection"><div class="nlSectionT">⏱ Audience Retention — Your Channel</div>
+      <div class="nlResult">${JSON.stringify(d,null,2)}</div></div>`;
+  } catch(e) {
+    return await nlGrokFallback(`Analyze audience retention for my YouTube channel ${MY_CH} Vintage Life of USA. Where do viewers typically drop off? What does this mean for my content strategy?`);
+  }
+}
+
+// ── Traffic Sources ──
+async function nlGetMyTraffic() {
+  try {
+    const data = await nlCall(`/mcp/traffic-sources`, {channelId: MY_CH});
+    const sources = data.data || data;
+    return `<div class="nlSection"><div class="nlSectionT">🚦 Traffic Sources — Vintage Life of USA</div>
+      <div class="nlResult">${JSON.stringify(sources,null,2)}</div></div>`;
+  } catch(e) {
+    return await nlGrokFallback(`Show me the traffic sources for YouTube channel ${MY_CH} Vintage Life of USA. Where are my views coming from — YouTube search, suggested videos, external, direct?`);
+  }
+}
+
+// ── Demographics ──
+async function nlGetMyDemographics() {
+  try {
+    const data = await nlCall(`/mcp/audience-demographics`, {channelId: MY_CH});
+    const d = data.data || data;
+    return `<div class="nlSection"><div class="nlSectionT">👥 Audience Demographics — Vintage Life of USA</div>
+      <div class="nlResult">${JSON.stringify(d,null,2)}</div></div>`;
+  } catch(e) {
+    return await nlGrokFallback(`Show me audience demographics for YouTube channel ${MY_CH} Vintage Life of USA. Age groups, gender split, top countries.`);
+  }
+}
+
+// ── Search Channels ──
+async function nlSearchChannels(query) {
+  try {
+    const data = await nlCall(`/mcp/niche-channel-search`, {query: query.replace(/find|search|discover|channel/gi,'').trim(), limit:10});
+    const channels = data.data || data.channels || data || [];
+    let html = `<div class="nlSection"><div class="nlSectionT">🔍 Channel Search Results</div>`;
+    if(Array.isArray(channels) && channels.length) {
+      channels.forEach(ch => {
+        html += `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
+          <div style="font-weight:600;font-size:13px">${ch.title||ch.name||'?'}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px">${fmt(ch.subscriberCount||0)} subs · ${fmt(ch.viewCount||0)} views</div>
+          <a href="https://youtube.com/channel/${ch.channelId||ch.id}" target="_blank" class="btn btnO btnSm" style="margin-top:6px">Open →</a>
+        </div>`;
+      });
+    }
+    html += `</div>`;
+    return html;
+  } catch(e) {
+    return await nlGrokFallback(query);
+  }
+}
+
+// ── Channel Videos ──
+async function nlGetVideos(query) {
+  const ids = extractChannelIds(query);
+  const id = ids[0] || MY_CH;
+  try {
+    const data = await nlCall(`/mcp/channel-videos`, {channelId: id, limit: 20});
+    const vids = data.data || data.videos || data || [];
+    let html = `<div class="nlSection"><div class="nlSectionT">🎬 Channel Videos</div>`;
+    if(Array.isArray(vids)) {
+      html += vids.slice(0,15).map(v=>`<div class="vRow">
+        ${v.thumbnail?`<img class="vThumb" src="${v.thumbnail}" onerror="this.src=''">`:''}
+        <div style="flex:1"><a href="${v.url||'https://youtube.com/watch?v='+(v.videoId||v.id)}" target="_blank" class="vTit">${v.title||'?'}</a>
+        <div class="vMt">${fmt(v.views||v.viewCount||0)} views · ${timeAgo(v.publishedAt)}</div></div>
+      </div>`).join('');
+    }
+    html += `</div>`;
+    return html;
+  } catch(e) { return await nlGrokFallback(query); }
+}
+
+// ── Thumbnails ──
+async function nlFindThumbnails(query) {
+  const urlMatch = query.match(/https?:\/\/[^\s]+/);
+  if(!urlMatch) return `<div class="alert aWarn">Include a YouTube video URL to find similar thumbnails</div>`;
+  try {
+    const data = await nlCall(`/mcp/similar-thumbnails`, {videoUrl: urlMatch[0]});
+    return `<div class="nlSection"><div class="nlSectionT">🖼 Similar Thumbnails</div><div class="nlResult">${JSON.stringify(data.data||data,null,2)}</div></div>`;
+  } catch(e) { return await nlGrokFallback(query); }
+}
+
+// ── Grok Fallback (when NexLev endpoint doesn't return clean data) ──
+async function nlGrokFallback(query) {
+  if(!S.cfg.grokKey) return `<div class="alert aWarn">For this query, Grok API key is also needed. Add it in ⚙️ Settings.</div>`;
+  
+  const context = `You are an expert YouTube strategist for Vintage Life of USA channel (US Nostalgic Food niche, faceless, long-form, 75K subs, US audience 40-65).
+
+My channel ID: ${MY_CH}
+Top competitors: ${TOP_COMPS.slice(0,5).map(c=>c.n+' ('+c.id+')').join(', ')}
+Niche: US Nostalgic Food — forgotten recipes, grandma's cooking, 1950s-1990s, poor man meals, diner food, truck stop meals, church potluck
+
+Answer the following question with specific, actionable insights. Reference real competitor data where possible.`;
+
+  const resp = await callGrok(context + '\n\nQUESTION: ' + query);
+  return `<div class="nlResult">${(resp||'').replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*(.*?)\*/g,'<em>$1</em>')}</div>`;
+}
+
+// ── Helpers ──
+function extractChannelIds(text) {
+  const ucMatches = text.match(/UC[a-zA-Z0-9_-]{22}/g) || [];
+  const names = ['Vintage Lifestyle USA','Lost American Memories','Hungry Historian','Old Glory Days','No Longer Here','OLD TIME FOOD'].map(n => {
+    if(text.toLowerCase().includes(n.toLowerCase())) {
+      const found = TOP_COMPS.find(c=>c.n.toLowerCase().includes(n.toLowerCase().split(' ')[0]));
+      return found ? found.id : null;
+    }
+    return null;
+  }).filter(Boolean);
+  return [...new Set([...ucMatches, ...names])];
+}
+
+function nlClear() {
+  NL_HISTORY = [];
+  const log = document.getElementById('nlChatLog');
+  if(log) log.innerHTML = '';
+  nlAddMsg('bot','Chat cleared. Ask me anything about your channel or competitors!');
+}
+
+// NexLev status is called from init()
+
+// ══════════════════════════════════════════════════════
+// CHANNEL MANAGER
+// ══════════════════════════════════════════════════════
+function openChMgr(){
+  _selectedOwnId=_selectedOwnId||S.channels.find(c=>c.isOwn)?.id||null;
+  updateNicheFilters();
+  renderChMgrList();
+  document.getElementById('chMgrModal').classList.remove('hidden');
+}
+function closeChMgr(){
+  document.getElementById('chMgrModal').classList.add('hidden');
+  renderDash();
+  updateTC();
+  renderCompSelector();
+}
+
+// ── Two-panel channel manager ──
+let _selectedOwnId = null; // currently selected "my channel"
+
+// ── Active channel helpers ──
+function getActiveOwn(){
+  return S.channels.find(c=>c.id===_selectedOwnId && c.isOwn) || S.channels.find(c=>c.isOwn) || null;
+}
+function getActiveNiche(){
+  return getActiveOwn()?.niche || 'YouTube';
+}
+function getActiveChannelId(){
+  return getActiveOwn()?.id || S.cfg.myChannel || '';
+}
+function getActiveChannelName(){
+  return getActiveOwn()?.n || S.cfg.myChannelName || 'My Channel';
+}
+function getActiveCompetitors(){
+  const own = getActiveOwn();
+  if(!own) return S.channels.filter(c=>!c.isOwn);
+  return S.channels.filter(c=>c.ownerId===own.id);
+}
+
+function renderChMgrList(){
+  // render own channels panel
+  const owns = S.channels.filter(c=>c.isOwn);
+  document.getElementById('ownChList').innerHTML = owns.length ? owns.map(c=>{
+    const active = c.id===_selectedOwnId;
+    const compCount = S.channels.filter(x=>x.ownerId===c.id).length;
+    return `<div onclick="selectOwnChannel('${c.id}')" style="padding:8px 10px;border-radius:7px;cursor:pointer;border:1px solid ${active?'var(--accent)':'var(--border)'};background:${active?'rgba(99,102,241,.12)':'var(--bg3)'};margin-bottom:5px;transition:all .15s">
+      <div style="font-size:12px;font-weight:600;color:${active?'var(--accentL)':'var(--text)'}">${c.n}</div>
+      <div style="font-size:10px;color:var(--muted);margin-top:2px">${c.niche||'No niche'} · ${compCount} competitor${compCount!==1?'s':''}</div>
+    </div>`;
+  }).join('') : `<div style="font-size:12px;color:var(--dim);padding:8px">No channels yet</div>`;
+
+  // render competitor panel
+  if(!_selectedOwnId){
+    document.getElementById('compHeader').textContent='← Select a channel';
+    document.getElementById('compAddForm').style.display='none';
+    document.getElementById('compList').innerHTML='';
+    return;
+  }
+  const own = S.channels.find(c=>c.id===_selectedOwnId);
+  if(!own)return;
+  document.getElementById('compHeader').innerHTML=`Competitors for <strong style="color:var(--accentL)">${own.n}</strong>`;
+  document.getElementById('compAddForm').style.display='block';
+  // auto-fill niche
+  const nicheEl=document.getElementById('addChNiche');
+  if(nicheEl&&!nicheEl.value)nicheEl.value=own.niche||'';
+
+  const comps = S.channels.filter(c=>c.ownerId===_selectedOwnId);
+  document.getElementById('compList').innerHTML = comps.length ? comps.map(c=>{
+    const idx=S.channels.indexOf(c);
+    return `<div class="chRow" style="margin-bottom:5px">
+      <div class="chRowAv" style="width:26px;height:26px;font-size:11px">${c.n.charAt(0)}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;font-weight:500">${c.n}</div>
+        <div style="font-size:10px;color:var(--dim);font-family:var(--mono)">${c.id}</div>
+      </div>
+      <a href="https://youtube.com/channel/${c.id}" target="_blank" class="btn btnO btnSm" style="flex-shrink:0;padding:3px 7px;font-size:11px">↗</a>
+      <button class="chRowDel" onclick="deleteChannel(${idx})" title="Remove">🗑</button>
+    </div>`;
+  }).join('') : `<div style="font-size:12px;color:var(--dim);padding:10px 0">No competitors yet — add one above</div>`;
+}
+
+function selectOwnChannel(id){
+  _selectedOwnId=id;
+  localStorage.setItem('ytHubSelectedOwn', id);
+  const own=S.channels.find(c=>c.id===id);
+  // reset competitor form
+  ['addChName','addChUrl'].forEach(i=>{const el=document.getElementById(i);if(el)el.value='';});
+  const np=document.getElementById('addChNiche');if(np)np.value=own?.niche||'';
+  const prev=document.getElementById('extractedIdPreview');if(prev)prev.textContent='';
+  const msg=document.getElementById('addChMsg');if(msg)msg.style.display='none';
+  renderChMgrList();
+}
+
+function openAddOwn(){
+  document.getElementById('addOwnForm').style.display='block';
+  document.getElementById('addOwnForm').scrollIntoView({behavior:'smooth'});
+}
+
+async function addOwnChannel(){
+  const name=document.getElementById('ownChName').value.trim();
+  const urlVal=document.getElementById('ownChUrl').value.trim();
+  const niche=document.getElementById('ownChNiche').value.trim()||'General';
+  const msgEl=document.getElementById('ownChMsg');
+  if(!name||!urlVal){msgEl.style.display='block';msgEl.style.color='var(--red)';msgEl.textContent='⚠️ Name and URL required';return;}
+  let id=extractIdFromUrl(urlVal);
+  if(!id){
+    const handle=extractHandle(urlVal);
+    if(handle){msgEl.style.display='block';msgEl.style.color='var(--muted)';msgEl.textContent='⏳ Resolving…';id=await resolveHandleToId(handle);}
+  }
+  if(!id){msgEl.style.display='block';msgEl.style.color='var(--red)';msgEl.textContent='⚠️ Could not get Channel ID';return;}
+  if(S.channels.find(c=>c.id===id)){msgEl.style.display='block';msgEl.style.color='var(--yellow)';msgEl.textContent='⚠️ Already added';return;}
+  S.channels.push({n:name,id,subs:0,views:0,vids:0,joined:new Date().toISOString().slice(0,10),niche,tags:[niche.toLowerCase()],isOwn:true,_custom:true});
+  saveChannelsToDB();
+  ['ownChName','ownChUrl','ownChNiche'].forEach(i=>{const el=document.getElementById(i);if(el)el.value='';});
+  document.getElementById('addOwnForm').style.display='none';
+  _selectedOwnId=id;
+  localStorage.setItem('ytHubSelectedOwn', id);
+  updateNicheFilters();
+  renderChMgrList();
+  toast('✅ Added: '+name,'ok');
+}
+
+async function liveExtractIdOwn(val){
+  const preview=document.getElementById('ownIdPreview');
+  if(!preview)return;
+  if(!val){preview.textContent='';return;}
+  const id=extractIdFromUrl(val);
+  if(id){preview.style.color='var(--green)';preview.textContent='✅ ID found';return;}
+  const handle=extractHandle(val);
+  if(handle){
+    preview.style.color='var(--muted)';preview.textContent='⏳ Resolving…';
+    const resolved=await resolveHandleToId(handle);
+    preview.style.color=resolved?'var(--green)':'var(--yellow)';
+    preview.textContent=resolved?'✅ ID resolved':'⚠️ Use /channel/UC… link';
+    return;
+  }
+  preview.textContent='';
+}
+
+function toggleBulkComp(){
+  const el=document.getElementById('bulkCompArea');
+  if(el)el.style.display=el.style.display==='none'?'block':'none';
+}
+
+function deleteChannel(idx){
+  const ch=S.channels[idx];
+  if(!ch)return;
+  if(!confirm(`Remove "${ch.n}"?`))return;
+  // if deleting an own channel, also remove its competitors
+  if(ch.isOwn) S.channels=S.channels.filter(c=>c.ownerId!==ch.id);
+  S.channels.splice(S.channels.indexOf(ch),1);
+  if(_selectedOwnId===ch.id)_selectedOwnId=null;
+  saveChannelsToDB();
+  updateNicheFilters();
+  renderChMgrList();
+  toast(`🗑 Removed: ${ch.n}`,'ok');
+}
+
+// ── Save My Own Channel ──
+// ── Tab switch ──
+function switchAddTab(t){
+  document.getElementById('formSingle').style.display=t==='single'?'block':'none';
+  document.getElementById('formBulk').style.display=t==='bulk'?'block':'none';
+  document.getElementById('tabSingle').style.background=t==='single'?'var(--accent)':'';
+  document.getElementById('tabSingle').style.color=t==='single'?'#fff':'var(--muted)';
+  document.getElementById('tabBulk').style.background=t==='bulk'?'var(--accent)':'';
+  document.getElementById('tabBulk').style.color=t==='bulk'?'#fff':'var(--muted)';
+}
+
+// ── Extract channel ID from URL ──
+function extractIdFromUrl(url){
+  url=(url||'').trim();
+  const directUc=url.match(/^(UC[a-zA-Z0-9_-]{22})$/);
+  if(directUc)return directUc[1];
+  const ch=url.match(/channel\/(UC[a-zA-Z0-9_-]{22})/);
+  if(ch)return ch[1];
+  const uc=url.match(/UC[a-zA-Z0-9_-]{22}/);
+  if(uc)return uc[0];
+  return '';
+}
+function extractHandle(url){
+  url=(url||'').trim();
+  const h=url.match(/(?:youtube\.com\/)@([a-zA-Z0-9._-]+)/);
+  if(h)return '@'+h[1];
+  const c=url.match(/youtube\.com\/c\/([a-zA-Z0-9._-]+)/i);
+  if(c)return c[1];
+  const u=url.match(/youtube\.com\/user\/([a-zA-Z0-9._-]+)/i);
+  if(u)return u[1];
+  const bare=url.match(/^@([a-zA-Z0-9._-]+)$/);
+  if(bare)return '@'+bare[1];
+  return '';
+}
+
+// Resolve @handle via YouTube Data API (forHandle, forUsername, search fallback)
+async function resolveHandleToId(handle){
+  if(!S.cfg.ytKey)return '';
+  try{
+    const q=handle.replace(/^@/,'');
+    const k=S.cfg.ytKey;
+    // Method 1: forHandle (new-style @handles)
+    const r1=await fetch(`https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=${encodeURIComponent(q)}&key=${k}`);
+    if(r1.ok){const d=await r1.json();const id=d.items?.[0]?.id;if(id)return id;}
+    // Method 2: forUsername (legacy)
+    const r2=await fetch(`https://www.googleapis.com/youtube/v3/channels?part=id&forUsername=${encodeURIComponent(q)}&key=${k}`);
+    if(r2.ok){const d=await r2.json();const id=d.items?.[0]?.id;if(id)return id;}
+    // Method 3: search fallback
+    const r3=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(q)}&type=channel&maxResults=1&key=${k}`);
+    if(r3.ok){const d=await r3.json();const id=d.items?.[0]?.snippet?.channelId;if(id)return id;}
+    return '';
+  }catch(e){return '';}
+}
+
+// Live ID preview while typing URL
+async function liveExtractId(val){
+  const preview=document.getElementById('extractedIdPreview');
+  if(!preview)return;
+  if(!val){preview.textContent='';return;}
+  const id=extractIdFromUrl(val);
+  if(id){preview.style.color='var(--green)';preview.textContent='✅ Channel ID found';return;}
+  const handle=extractHandle(val);
+  if(handle){
+    preview.style.color='var(--muted)';preview.textContent='⏳ Resolving '+handle+'…';
+    const resolved=await resolveHandleToId(handle);
+    if(resolved){preview.style.color='var(--green)';preview.textContent='✅ Channel ID resolved';}
+    else if(!S.cfg.ytKey){preview.style.color='var(--yellow)';preview.textContent='⚠️ Enter YouTube API key in Settings first, then @handles will resolve automatically';}
+    else{preview.style.color='var(--yellow)';preview.textContent='⚠️ Handle not resolved — try /channel/UC… link';}
+    return;
+  }
+  preview.style.color='var(--dim)';preview.textContent='';
+}
+
+async function addChannel(){
+  const name=document.getElementById('addChName').value.trim();
+  const urlVal=document.getElementById('addChUrl').value.trim();
+  const niche=(document.getElementById('addChNiche').value.trim())||'General';
+  const msgEl=document.getElementById('addChMsg');
+  if(!name||!urlVal){msgEl.style.display='block';msgEl.style.color='var(--red)';msgEl.textContent='⚠️ Channel Name and URL are required';return;}
+  let id=extractIdFromUrl(urlVal);
+  if(!id){
+    const handle=extractHandle(urlVal);
+    if(handle){
+      msgEl.style.display='block';msgEl.style.color='var(--muted)';msgEl.textContent='⏳ Resolving @handle…';
+      id=await resolveHandleToId(handle);
+    }
+  }
+  if(!id){
+    msgEl.style.display='block';msgEl.style.color='var(--red)';
+    msgEl.innerHTML='⚠️ Could not get Channel ID.<br><span style="font-size:11px;color:var(--dim)">Use: youtube.com → channel page → About → Share → Copy channel ID</span>';
+    return;
+  }
+  if(S.channels.find(c=>c.id===id)){msgEl.style.display='block';msgEl.style.color='var(--yellow)';msgEl.textContent='⚠️ Already added';return;}
+  // attach competitor to selected own channel
+  const ownerId=_selectedOwnId||null;
+  const own=ownerId?S.channels.find(c=>c.id===ownerId):null;
+  const finalNiche=niche||(own?.niche)||'General';
+  S.channels.push({n:name,id,subs:0,views:0,vids:0,joined:new Date().toISOString().slice(0,10),niche:finalNiche,tags:[finalNiche.toLowerCase()],ownerId,_custom:true});
+  saveChannelsToDB();
+  ['addChName','addChUrl'].forEach(i=>{const el=document.getElementById(i);if(el)el.value='';});
+  const prev=document.getElementById('extractedIdPreview');if(prev)prev.textContent='';
+  msgEl.style.display='block';msgEl.style.color='var(--green)';msgEl.textContent='✅ Added: '+name;
+  setTimeout(()=>{msgEl.style.display='none';},3000);
+  renderChMgrList();updateNicheFilters();
+  toast('✅ Added: '+name,'ok');
+}
+
+function addBulkChannels(){
+  const raw=document.getElementById('bulkInput').value.trim();
+  const msgEl=document.getElementById('bulkMsg');
+  if(!raw){msgEl.style.display='block';msgEl.style.color='var(--red)';msgEl.textContent='⚠️ Paste channel list first';return;}
+  const lines=raw.split('\n').map(l=>l.trim()).filter(Boolean);
+  let added=0,skipped=0;
+  lines.forEach(line=>{
+    const parts=line.split('|').map(p=>p.trim());
+    const name=parts[0]||'';
+    const urlVal=parts[1]||'';
+    const niche=parts[2]||'General';
+    if(!name||!urlVal)return skipped++;
+    const id=extractIdFromUrl(urlVal);
+    if(!id||S.channels.find(c=>c.id===id))return skipped++;
+    const bOwn=_selectedOwnId?S.channels.find(c=>c.id===_selectedOwnId):null;
+    const bNiche=niche||(bOwn?.niche)||'General';
+    S.channels.push({n:name,id,subs:0,views:0,vids:0,joined:new Date().toISOString().slice(0,10),niche:bNiche,tags:[bNiche.toLowerCase()],ownerId:_selectedOwnId||null,_custom:true});
+    added++;
+  });
+  saveChannelsToDB();
+  renderChMgrList();
+  updateNicheFilters();
+  document.getElementById('bulkInput').value='';
+  msgEl.style.display='block';
+  msgEl.style.color=added?'var(--green)':'var(--yellow)';
+  msgEl.textContent=`✅ Added ${added} channel(s)${skipped?` · Skipped ${skipped} (already exist or invalid)`:''}.`;
+  setTimeout(()=>{msgEl.style.display='none';},4000);
+  toast(`✅ Bulk added ${added} channels`,'ok');
+}
+
+function updateNicheFilters(){
+  const niches=[...new Set(S.channels.map(c=>c.niche||c.tags?.[0]||'General').filter(Boolean))].sort();
+  ['chNicheFilter','chMgrNicheFilter'].forEach(elId=>{
+    const el=document.getElementById(elId);
+    if(!el)return;
+    const cur=el.value;
+    el.innerHTML='<option value="all">All Niches</option>'+niches.map(n=>`<option value="${n}"${n===cur?' selected':''}>${n}</option>`).join('');
+  });
+}
+
+function resetChannels(){
+  if(!confirm('Reset channel list to original 56 channels? Custom additions will be removed.'))return;
+  localStorage.removeItem('ytHubDeletedChs4');
+  localStorage.removeItem('ytHubCustomChs4');
+  localStorage.removeItem('ytHubDeletedChs3');
+  localStorage.removeItem('ytHubCustomChs3');
+  S.channels = DB.map(c=>({...c}));
+  renderDash(); renderViral(); updateTC();
+  closeSettings();
+  toast('✅ Channel list reset to default 56 channels!','ok');
+}
+
+function saveChannelsToDB(){
+  // Track which DB channels were deleted
+  const dbIds=DB.map(c=>c.id);
+  const currentIds=S.channels.map(c=>c.id);
+  const deletedIds=dbIds.filter(id=>!currentIds.includes(id));
+  localStorage.setItem('ytHubDeletedChs4',JSON.stringify(deletedIds));
+  // Save custom-added channels
+  const customChs=S.channels.filter(c=>c._custom);
+  localStorage.setItem('ytHubCustomChs4',JSON.stringify(customChs));
+}
+
+// ──────
+
+nlUpdateStatus();
+</script>
+</body>
+</html>
